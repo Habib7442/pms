@@ -1,7 +1,7 @@
-"use server";
+"use client";
 
 import Link from "next/link";
-import { getCurrentStaff } from "@/lib/auth";
+import { usePathname } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
 import {
   Activity,
@@ -12,20 +12,29 @@ import {
   Settings,
   HelpCircle
 } from "lucide-react";
+import { DbStaff } from "@/lib/auth";
 
 interface SidebarProps {
-  activePath: "dashboard" | "patients" | "staff" | "settings";
+  staff: DbStaff;
 }
 
 /**
  * Premium Clinical Navigation Sidebar.
- * Conforms to the "Donezo" light theme dashboard aesthetic.
+ * Automatically resolves active highlighting using Next.js client router hooks.
  */
-export async function Sidebar({ activePath }: SidebarProps) {
-  const staff = await getCurrentStaff();
+export function Sidebar({ staff }: SidebarProps) {
+  const pathname = usePathname();
 
-  if (!staff) {
-    return null;
+  // Dynamically resolve active path highlighting based on pathname
+  let activePath: "dashboard" | "patients" | "staff" | "settings" | "" = "";
+  if (pathname === "/") {
+    activePath = "dashboard";
+  } else if (pathname.startsWith("/patients")) {
+    activePath = "patients";
+  } else if (pathname.startsWith("/admin/staff")) {
+    activePath = "staff";
+  } else if (pathname.startsWith("/settings")) {
+    activePath = "settings";
   }
 
   const menuItems = [
@@ -55,8 +64,8 @@ export async function Sidebar({ activePath }: SidebarProps) {
   return (
     <aside className="w-64 border-r border-[#151f33] bg-[#070b12] flex flex-col justify-between h-screen sticky top-0">
       <div className="flex flex-col">
-        {/* Top Branding Section */}
-        <div className="h-16 flex items-center gap-3 px-6 border-b border-[#151f33]">
+        {/* Top Branding Section - Aligned at h-20 to match Page Headers */}
+        <div className="h-20 flex items-center gap-3 px-6 border-b border-[#151f33]">
           <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-[rgba(139,92,246,0.08)] border border-[rgba(139,92,246,0.15)] text-[#8b5cf6]">
             <Activity className="h-4.5 w-4.5" />
           </div>

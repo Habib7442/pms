@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { syncStaff } from "@/actions/staff";
 import { Sidebar } from "@/components/sidebar";
+import { DbStaff } from "@/lib/auth";
 
 /**
  * Protected App Router Layout.
@@ -26,7 +27,7 @@ export default async function AppLayout({
   return (
     <div className="flex min-h-screen bg-[#04060a] text-zinc-100 antialiased overflow-hidden">
       {/* Left Sidebar Menu */}
-      <Sidebar activePath="dashboard" />
+      <Sidebar staff={result.data as DbStaff} />
 
       {/* Right Content Panel */}
       <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#04060a]">
