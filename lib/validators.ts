@@ -39,3 +39,7 @@ export const patientInsertSchema = z.object({
 
 export type PatientInsertInput = z.infer<typeof patientInsertSchema>;
 
+export const patientUpdateSchema = patientInsertSchema.omit({ consentChecked: true });
+export type PatientUpdateInput = z.infer<typeof patientUpdateSchema>;
+
+
