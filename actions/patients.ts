@@ -1,8 +1,8 @@
 "use server";
 
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { patientInsertSchema, PatientInsertInput, patientUpdateSchema, PatientUpdateInput } from "@/lib/validators";
+import { patientInsertSchema, PatientInsertInput, patientUpdateSchema, PatientUpdateInput, visitInsertSchema, VisitInsertInput } from "@/lib/validators";
 import { revalidatePath } from "next/cache";
 
 export interface PatientSearchResult {
@@ -465,6 +465,153 @@ export async function updatePatient(
     return { success: false, error: error?.message || "Internal server error" };
   }
 }
+
+/**
+ * Records a new clinical encounter visit for a patient, compiles optional prescriptions,
+ * logs security audit events, and handles cascading rollbacks on exceptions.
+ * Securely restricts access to Doctors and Admins.
+ */
+export async function recordVisit(
+  patientId: string,
+  data: VisitInsertInput
+): Promise<{ success: boolean; error?: string }> {
+  let createdVisitId: string | null = null;
+  try {
+    // 1. Enforce active Doctor or Admin authentication
+    const staff = await requireRole(["admin", "doctor"]);
+
+    // 2. Validate input schemas
+    const validated = visitInsertSchema.safeParse(data);
+    if (!validated.success) {
+      return { 
+        success: false, 
+        error: validated.error.issues.map(e => e.message).join(", ") 
+      };
+    }
+
+    const supabase = createAdminClient();
+
+    // 3. Insert visit details in visits table
+    const { data: newVisit, error: visitError } = await supabase
+      .from("visits")
+      .insert({
+        patient_id: patientId,
+        doctor_id: staff.id,
+        chief_complaint: validated.data.chiefComplaint || null,
+        ear_findings: validated.data.earFindings || null,
+        nose_findings: validated.data.noseFindings || null,
+        throat_findings: validated.data.throatFindings || null,
+        other_findings: validated.data.otherFindings || null,
+        diagnosis: validated.data.diagnosis || null,
+        procedure_done: validated.data.procedureDone || null,
+        advice: validated.data.advice || null,
+        follow_up_date: validated.data.followUpDate || null,
+        created_by: staff.id
+      })
+      .select("id")
+      .single();
+
+    if (visitError || !newVisit) {
+      console.error("Failed to insert visit record:", visitError);
+      return {
+        success: false,
+        error: `Failed to record visit: ${visitError?.message || "unknown database error"}`
+      };
+    }
+
+    createdVisitId = newVisit.id;
+
+    // 4. If medicines are prescribed, insert the prescription parent and item records
+    const medicines = validated.data.medicines || [];
+    if (medicines.length > 0) {
+      const { data: newRx, error: rxError } = await supabase
+        .from("prescriptions")
+        .insert({
+          visit_id: createdVisitId,
+          patient_id: patientId,
+          notes: validated.data.prescriptionNotes || null,
+          created_by: staff.id
+        })
+        .select("id")
+        .single();
+
+      if (rxError || !newRx) {
+        console.error("Failed to insert prescription record:", rxError);
+        throw new Error(`Failed to save prescriptions: ${rxError?.message || "unknown database error"}`);
+      }
+
+      // Map dynamic items with sequential sort_order indexes
+      const rxItems = medicines.map((med, index) => ({
+        prescription_id: newRx.id,
+        drug_name: med.drugName,
+        dosage: med.dosage || null,
+        frequency: med.frequency || null,
+        duration: med.duration || null,
+        instructions: med.instructions || null,
+        sort_order: index
+      }));
+
+      const { error: itemsError } = await supabase
+        .from("prescription_items")
+        .insert(rxItems);
+
+      if (itemsError) {
+        console.error("Failed to insert prescription item records:", itemsError);
+        throw new Error(`Failed to save prescription medicines list: ${itemsError.message}`);
+      }
+    }
+
+    // 5. Append secure log entry to immutable audit log table
+    const { error: visitAuditError } = await supabase.from("audit_log").insert({
+      actor_clerk_id: staff.clerk_user_id,
+      actor_staff_id: staff.id,
+      action: "visit.create",
+      entity_type: "visits",
+      entity_id: createdVisitId,
+      metadata: {
+        diagnosis: validated.data.diagnosis || "No diagnosis logged",
+      },
+    });
+
+    if (visitAuditError) {
+      console.warn("Failed to write visit audit log:", visitAuditError.message);
+    }
+
+    if (medicines.length > 0) {
+      const { error: rxAuditError } = await supabase.from("audit_log").insert({
+        actor_clerk_id: staff.clerk_user_id,
+        actor_staff_id: staff.id,
+        action: "prescription.create",
+        entity_type: "prescriptions",
+        entity_id: createdVisitId,
+        metadata: {
+          items_count: medicines.length
+        },
+      });
+
+      if (rxAuditError) {
+        console.warn("Failed to write prescription audit log:", rxAuditError.message);
+      }
+    }
+
+    // 6. Refresh the patient profile page and path cached views
+    revalidatePath(`/patients/${patientId}`);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Exception in recordVisit Server Action:", error.message);
+
+    // Dynamic database rollback on exceptions to preserve clean cascading sanity
+    if (createdVisitId) {
+      console.log(`Initiating manual rollback for failed visit: ${createdVisitId}`);
+      const supabase = createAdminClient();
+      await supabase.from("visits").delete().eq("id", createdVisitId);
+    }
+
+    return { success: false, error: error?.message || "Internal server error" };
+  }
+}
+
 
 
 

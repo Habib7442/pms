@@ -42,4 +42,35 @@ export type PatientInsertInput = z.infer<typeof patientInsertSchema>;
 export const patientUpdateSchema = patientInsertSchema.omit({ consentChecked: true });
 export type PatientUpdateInput = z.infer<typeof patientUpdateSchema>;
 
+/**
+ * Zod validation schema for individual prescription item additions.
+ */
+export const prescriptionItemInsertSchema = z.object({
+  drugName: z.string().min(1, "Drug name is required").max(100, "Drug name is too long"),
+  dosage: z.string().max(50, "Dosage is too long").nullable().optional(),
+  frequency: z.string().max(50, "Frequency is too long").nullable().optional(),
+  duration: z.string().max(50, "Duration is too long").nullable().optional(),
+  instructions: z.string().max(200, "Instructions are too long").nullable().optional(),
+});
+
+/**
+ * Zod validation schema for complete clinical encounters (visits + prescriptions).
+ */
+export const visitInsertSchema = z.object({
+  chiefComplaint: z.string().max(500, "Chief complaint is too long").nullable().optional(),
+  earFindings: z.string().max(1000, "Ear findings description is too long").nullable().optional(),
+  noseFindings: z.string().max(1000, "Nose findings description is too long").nullable().optional(),
+  throatFindings: z.string().max(1000, "Throat findings description is too long").nullable().optional(),
+  otherFindings: z.string().max(1000, "Other observations are too long").nullable().optional(),
+  diagnosis: z.string().max(300, "Diagnosis description is too long").nullable().optional(),
+  procedureDone: z.string().max(200, "Procedure details are too long").nullable().optional(),
+  advice: z.string().max(1000, "Advice description is too long").nullable().optional(),
+  followUpDate: z.string().or(z.string().length(0)).nullable().optional(),
+  prescriptionNotes: z.string().max(500, "Prescription notes are too long").nullable().optional(),
+  medicines: z.array(prescriptionItemInsertSchema).optional(),
+});
+
+export type VisitInsertInput = z.infer<typeof visitInsertSchema>;
+
+
 
