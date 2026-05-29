@@ -4,14 +4,14 @@
 *   **Phase 1: Foundation & Setup**
 
 ## Current Goal
-*   **Bootstrapping Context and Infrastructure**
+*   **Implementing Clerk Auth Gating and Database Synchronization (Unit 1.2)**
 
 ---
 
 ## Build Plan & Progress Checklist
 
 ### Phase 1: Foundation (Auth & Database Setup)
-- [ ] **Unit 1.1: Database Schema & Migration**
+- [x] **Unit 1.1: Database Schema & Migration**
   *   Apply Supabase DDL scripts (`01_schema.sql` through `05_seed.sql`).
   *   Create tables (`staff`, `patients`, `visits`, `prescriptions`, `prescription_items`, `patient_files`, `audit_log`, `reg_counters`).
   *   Deploy custom security functions and default-deny RLS policies.
@@ -71,4 +71,4 @@
 *   **AD-01 (Clerk Third-Party Auth Integration)**: Registered Clerk as a third-party auth provider inside Supabase instead of syncing passwords. Allows Postgres RLS to directly authenticate Clerk JWT tokens without routing custom APIs.
 
 ## Session Notes
-*   **2026-05-29 (Session 1)**: Initialized six-file context documents inside `/context`. Ready to begin database migration and infrastructure setup.
+*   **2026-05-29 (Session 1)**: Initialized six-file context documents inside `/context`. Applied chronological DDL migrations (`01` through `05` scripts) containing core tables, GIN fuzzy indexes, security definer helpers, RLS policies on all tables, private bucket storage variables, and counter seeds. All files successfully committed and pushed to GitHub master branch. Ready to start Clerk Auth sync setup (Unit 1.2).
