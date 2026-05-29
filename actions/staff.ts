@@ -76,9 +76,6 @@ export async function syncStaff(): Promise<SyncResult> {
       return { success: false, error: `Database error: ${error.message}` };
     }
 
-    // Revalidate paths to sync global application UI
-    revalidatePath("/", "layout");
-
     return { success: true, data };
   } catch (error: any) {
     return { success: false, error: error?.message || "Internal server error during synchronization" };
