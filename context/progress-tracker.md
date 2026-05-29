@@ -4,7 +4,7 @@
 *   **Phase 1: Foundation & Setup**
 
 ## Current Goal
-*   **Implementing Clerk Auth Gating and Database Synchronization (Unit 1.2)**
+*   **Creating Staff Management Panel & Invites UI (Unit 1.3)**
 
 ---
 
@@ -15,7 +15,7 @@
   *   Apply Supabase DDL scripts (`01_schema.sql` through `05_seed.sql`).
   *   Create tables (`staff`, `patients`, `visits`, `prescriptions`, `prescription_items`, `patient_files`, `audit_log`, `reg_counters`).
   *   Deploy custom security functions and default-deny RLS policies.
-- [ ] **Unit 1.2: Clerk Authentication & Sync**
+- [x] **Unit 1.2: Clerk Authentication & Sync**
   *   Integrate Clerk Auth inside Next.js App Router (Middleware gating).
   *   Create `syncStaff` action syncing Clerk metadata roles (`admin`, `doctor`, `receptionist`) into the database `staff` table.
 - [ ] **Unit 1.3: Staff Management Dashboard (Admin Only)**
@@ -71,4 +71,4 @@
 *   **AD-01 (Clerk Third-Party Auth Integration)**: Registered Clerk as a third-party auth provider inside Supabase instead of syncing passwords. Allows Postgres RLS to directly authenticate Clerk JWT tokens without routing custom APIs.
 
 ## Session Notes
-*   **2026-05-29 (Session 1)**: Initialized six-file context documents inside `/context`. Applied chronological DDL migrations (`01` through `05` scripts) containing core tables, GIN fuzzy indexes, security definer helpers, RLS policies on all tables, private bucket storage variables, and counter seeds. All files successfully committed and pushed to GitHub master branch. Ready to start Clerk Auth sync setup (Unit 1.2).
+*   **2026-05-29 (Session 1)**: Initialized six-file context documents inside `/context`. Applied chronological DDL migrations (`01` through `05` scripts) containing core tables, GIN fuzzy indexes, security definer helpers, RLS policies on all tables, private bucket storage variables, and counter seeds. Installed dependencies (`@clerk/nextjs`, `@supabase/supabase-js`, `zod`), created Server/Browser Supabase clients, configured `getCurrentStaff` and `requireRole` RBAC helpers, coded `syncStaff` Server Action mirroring Clerk profile metadata and blocking deactivated staff, deployed route `middleware.ts` protection, wrapped layout in `<ClerkProvider>` and created custom sign-in (`/sign-in`) and active clinician dashboard `/`. Build verification (`npx tsc --noEmit`) passes cleanly with zero errors. All code successfully committed and pushed to GitHub main branch. Ready to begin Unit 1.3 staff control panel.
