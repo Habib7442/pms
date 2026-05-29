@@ -939,16 +939,25 @@ export async function updateVisit(
     if (currentRx) {
       if (medicines.length === 0) {
         // Delete parent prescription (cascades to delete items)
-        await supabase.from("prescriptions").delete().eq("id", currentRx.id);
+        const { error: deleteRxError } = await supabase.from("prescriptions").delete().eq("id", currentRx.id);
+        if (deleteRxError) {
+          throw new Error(`Failed to remove prescription: ${deleteRxError.message}`);
+        }
       } else {
         // Update prescription notes
-        await supabase
+        const { error: updateNotesError } = await supabase
           .from("prescriptions")
           .update({ notes: validated.data.prescriptionNotes || null })
           .eq("id", currentRx.id);
+        if (updateNotesError) {
+          throw new Error(`Failed to update prescription notes: ${updateNotesError.message}`);
+        }
 
         // Delete previous items list
-        await supabase.from("prescription_items").delete().eq("prescription_id", currentRx.id);
+        const { error: deleteItemsError } = await supabase.from("prescription_items").delete().eq("prescription_id", currentRx.id);
+        if (deleteItemsError) {
+          throw new Error(`Failed to clear existing medicines: ${deleteItemsError.message}`);
+        }
 
         // Re-insert updated items with sequential sort_order indexes
         const rxItems = medicines.map((med, index) => ({
@@ -961,7 +970,10 @@ export async function updateVisit(
           sort_order: index
         }));
 
-        await supabase.from("prescription_items").insert(rxItems);
+        const { error: insertItemsError } = await supabase.from("prescription_items").insert(rxItems);
+        if (insertItemsError) {
+          throw new Error(`Failed to save updated medicines: ${insertItemsError.message}`);
+        }
       }
     } else if (medicines.length > 0) {
       // Create a brand new prescription if not previously existing
@@ -990,7 +1002,10 @@ export async function updateVisit(
         sort_order: index
       }));
 
-      await supabase.from("prescription_items").insert(rxItems);
+      const { error: insertItemsError } = await supabase.from("prescription_items").insert(rxItems);
+      if (insertItemsError) {
+        throw new Error(`Failed to save prescription medicines list: ${insertItemsError.message}`);
+      }
     }
 
     // 6. Log audit event
