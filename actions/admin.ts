@@ -83,8 +83,8 @@ export async function updateStaffRole(
         throw new Error(dbError.message);
       }
 
-      // Write role change event to the audit log
-      await adminClient.from("audit_log").insert({
+      // Write role change event to the audit log (non-blocking)
+      const { error: auditError } = await adminClient.from("audit_log").insert({
         actor_clerk_id: admin.clerk_user_id,
         actor_staff_id: admin.id,
         action: "staff.role_update",
@@ -98,6 +98,11 @@ export async function updateStaffRole(
           target_clerk_id: targetStaff.clerk_user_id
         },
       });
+
+      if (auditError) {
+        console.error("Failed to write audit log entry:", auditError.message);
+        // Continue - role update succeeded, audit failure is non-critical
+      }
 
       revalidatePath("/admin/staff");
       return { success: true };
