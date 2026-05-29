@@ -123,40 +123,58 @@ export async function updateStaffProfile(
       lastName: lastName || undefined,
     });
 
-    const adminClient = createAdminClient();
+    try {
+      const adminClient = createAdminClient();
 
-    // 5. Update staff full_name in Supabase
-    const { error: dbError } = await adminClient
-      .from("staff")
-      .update({ full_name: trimmedName })
-      .eq("clerk_user_id", staff.clerk_user_id);
+      // 5. Update staff full_name in Supabase
+      const { error: dbError } = await adminClient
+        .from("staff")
+        .update({ full_name: trimmedName })
+        .eq("clerk_user_id", staff.clerk_user_id);
 
-    if (dbError) {
-      console.error("Database error updating staff profile:", dbError.message);
-      return { success: false, error: `Database error: ${dbError.message}` };
+      if (dbError) {
+        throw new Error(dbError.message);
+      }
+
+      // 6. Write to immutable audit_log
+      const { error: auditError } = await adminClient.from("audit_log").insert({
+        actor_clerk_id: staff.clerk_user_id,
+        actor_staff_id: staff.id,
+        action: "staff.profile_update",
+        entity_type: "staff",
+        entity_id: staff.id,
+        metadata: {
+          old_name: staff.full_name,
+          new_name: trimmedName,
+        },
+      });
+
+      if (auditError) {
+        console.warn("Failed to write profile update audit log:", auditError.message);
+      }
+
+      // 7. Revalidate path
+      revalidatePath("/settings");
+      
+      return { success: true };
+    } catch (dbException: any) {
+      console.error("Database operation failed, rolling back Clerk update:", dbException.message);
+      
+      // Rollback Clerk update to avoid inconsistency
+      try {
+        const oldParts = staff.full_name.split(/\s+/);
+        const oldFirstName = oldParts[0];
+        const oldLastName = oldParts.slice(1).join(" ") || "";
+        await clerk.users.updateUser(staff.clerk_user_id, {
+          firstName: oldFirstName,
+          lastName: oldLastName || undefined,
+        });
+      } catch (rollbackError: any) {
+        console.error("Failed to rollback Clerk user name update:", rollbackError.message);
+      }
+
+      return { success: false, error: `Database save failed: ${dbException.message}` };
     }
-
-    // 6. Write to immutable audit_log
-    const { error: auditError } = await adminClient.from("audit_log").insert({
-      actor_clerk_id: staff.clerk_user_id,
-      actor_staff_id: staff.id,
-      action: "staff.profile_update",
-      entity_type: "staff",
-      entity_id: staff.id,
-      metadata: {
-        old_name: staff.full_name,
-        new_name: trimmedName,
-      },
-    });
-
-    if (auditError) {
-      console.warn("Failed to write profile update audit log:", auditError.message);
-    }
-
-    // 7. Revalidate path
-    revalidatePath("/settings");
-    
-    return { success: true };
   } catch (error: any) {
     console.error("Exception in updateStaffProfile server action:", error.message);
     return { success: false, error: error?.message || "Internal server error" };

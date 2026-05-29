@@ -106,7 +106,7 @@ export function PatientEditForm({ patient, staff }: PatientEditFormProps) {
         setErrorMessage(result.error ?? "Failed to update patient records.");
       }
     } catch (err: any) {
-      setErrorMessage(err.message ?? "An unexpected network error occurred.");
+      setErrorMessage("An unexpected error occurred. Please try again or contact support.");
     } finally {
       setIsSaving(false);
     }

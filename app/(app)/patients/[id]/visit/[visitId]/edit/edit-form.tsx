@@ -88,14 +88,24 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
 
   const handleRemoveMedicine = (index: number) => {
     setMedicines(prev => prev.filter((_, i) => i !== index));
-    // Clear dynamic validation error on row removal
-    if (errors[`medicines.${index}.drugName`]) {
-      setErrors(prev => {
-        const copy = { ...prev };
-        delete copy[`medicines.${index}.drugName`];
-        return copy;
-      });
-    }
+    // Clear and reindex medicine validation errors after removal
+    setErrors(prev => {
+      const newErrors: Record<string, string> = {};
+      for (const [key, value] of Object.entries(prev)) {
+        const match = key.match(/^medicines\.(\d+)\.(.+)$/);
+        if (match) {
+          const errorIndex = parseInt(match[1], 10);
+          if (errorIndex < index) {
+            newErrors[key] = value;
+          } else if (errorIndex > index) {
+            newErrors[`medicines.${errorIndex - 1}.${match[2]}`] = value;
+          }
+        } else {
+          newErrors[key] = value;
+        }
+      }
+      return newErrors;
+    });
   };
 
   const handleMedicineChange = (index: number, field: keyof MedicineItem, value: string) => {
@@ -165,7 +175,7 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
         setErrorMessage(result.error ?? "Failed to update clinical encounter.");
       }
     } catch (err: any) {
-      setErrorMessage(err.message ?? "An unexpected network error occurred.");
+      setErrorMessage("An unexpected error occurred. Please try again or contact support.");
     } finally {
       setIsSaving(false);
     }

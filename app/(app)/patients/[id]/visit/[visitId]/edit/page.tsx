@@ -33,11 +33,11 @@ export default async function EditVisitPage({ params }: PageProps) {
           {result.error || "The requested patient record could not be found or has been deleted."}
         </p>
         <Link 
-          href={`/patients/${id}`} 
+          href="/patients" 
           className="mt-4 flex items-center gap-1.5 bg-[#121c30] border border-[#151f33] hover:border-[#8b5cf6]/40 hover:text-zinc-100 text-zinc-300 px-4.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-200"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Return to Profile</span>
+          <span>Back to Patients</span>
         </Link>
       </div>
     );

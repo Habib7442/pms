@@ -103,7 +103,7 @@ export function PatientRegisterForm({ staff }: PatientRegisterFormProps) {
         setErrorMessage(result.error ?? "Failed to save patient files.");
       }
     } catch (err: any) {
-      setErrorMessage(err.message ?? "An unexpected network error occurred.");
+      setErrorMessage("An unexpected error occurred. Please try again or contact support.");
     } finally {
       setIsSaving(false);
     }
