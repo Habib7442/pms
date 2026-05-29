@@ -94,7 +94,7 @@ export default async function HelpPage() {
                   Fuzzy Patient Lookup
                 </h4>
                 <p className="text-xs text-zinc-400 pl-3">
-                  Click the **Patients** menu item or the **Open Search Hub** button. You can search instantly by patient name, mobile number, or registration ID (e.g. `ENT-2026-0001`). The database index handles spelling mistakes automatically.
+                  Click the <strong className="text-zinc-200">Patients</strong> menu item or the <strong className="text-zinc-200">Open Search Hub</strong> button. You can search instantly by patient name, mobile number, or registration ID (e.g. <code className="text-violet-400 bg-violet-950/20 px-1.5 py-0.5 rounded font-mono">ENT-2026-0001</code>). The database index handles spelling mistakes automatically.
                 </p>
               </div>
 
@@ -104,7 +104,7 @@ export default async function HelpPage() {
                   Recording Clinical Encounters
                 </h4>
                 <p className="text-xs text-zinc-400 pl-3">
-                  Under a patient profile, select **Record New Visit** (restricted to Doctors & Admins). Document physical examinations divided into Ear, Nose, Throat, and General observations. Use the dynamic builder on the right to prescribe medications.
+                  Under a patient profile, select <strong className="text-zinc-200">Record New Visit</strong> (restricted to Doctors & Admins). Document physical examinations divided into Ear, Nose, Throat, and General observations. Use the dynamic builder on the right to prescribe medications.
                 </p>
               </div>
 
@@ -114,7 +114,7 @@ export default async function HelpPage() {
                   Prescription Printing (Rx)
                 </h4>
                 <p className="text-xs text-zinc-400 pl-3">
-                  Consultation cards containing active medications display a **Print Rx** button. Clicking it triggers a print layout. The page automatically hides navigation menus and exports a clean physical sheet with standard clinic letterheads.
+                  Consultation cards containing active medications display a <strong className="text-zinc-200">Print Rx</strong> button. Clicking it triggers a print layout. The page automatically hides navigation menus and exports a clean physical sheet with standard clinic letterheads.
                 </p>
               </div>
 
@@ -124,7 +124,7 @@ export default async function HelpPage() {
                   Diagnostic Report Uploads
                 </h4>
                 <p className="text-xs text-zinc-400 pl-3">
-                  Under the **Reports & Files** section of a patient’s profile, clinic staff can upload PDF reports or image files (up to 15MB) like audiography results or clinical scans. Files are stored securely in cloud-bucket repositories.
+                  Under the <strong className="text-zinc-200">Reports & Files</strong> section of a patient’s profile, clinic staff can upload PDF reports or image files (up to 15MB) like audiography results or clinical scans. Files are stored securely in cloud-bucket repositories.
                 </p>
               </div>
             </div>
@@ -193,14 +193,14 @@ export default async function HelpPage() {
 
             <div className="space-y-3.5 text-xs text-zinc-400 leading-relaxed">
               <p>
-                In compliance with the **Digital Personal Data Protection (DPDP) Act, 2023** of India, this clinic system operates under strict legal requirements:
+                In compliance with the <strong className="text-zinc-200">Digital Personal Data Protection (DPDP) Act, 2023</strong> of India, this clinic system operates under strict legal requirements:
               </p>
               <ul className="space-y-2 list-disc list-inside pl-2">
                 <li>
                   <strong className="text-zinc-200">Mandatory Consent:</strong> New patient records require explicit checking of the consent validation checkbox. Patient demographic details must not be processed without prior consent verification.
                 </li>
                 <li>
-                  <strong className="text-zinc-200">Immutable Audit Logging:</strong> Critical events (demographics creation, visit entries, deletions, profile settings updates) write permanent records to the database `audit_log` detailing who performed the action, which cannot be modified or cleared by any staff member.
+                  <strong className="text-zinc-200">Immutable Audit Logging:</strong> Critical events (demographics creation, visit entries, deletions, profile settings updates) write permanent records to the database <code className="text-violet-400 bg-violet-950/20 px-1.5 py-0.5 rounded font-mono">audit_log</code> detailing who performed the action, which cannot be modified or cleared by any staff member.
                 </li>
               </ul>
             </div>

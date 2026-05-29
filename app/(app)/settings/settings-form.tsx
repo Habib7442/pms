@@ -183,7 +183,7 @@ export function SettingsForm({ staff }: SettingsFormProps) {
                 DPDP Act 2023 security logging notice
               </span>
               <span>
-                Under standard clinic compliance mandates and the Digital Personal Data Protection Act, modifying your staff account name triggers an automated log audit record (`staff.profile_update`). This security entry stores both your old name, new name, and clerk metadata in the clinic's permanent database history.
+                Under standard clinic compliance mandates and the Digital Personal Data Protection Act, modifying your staff account name triggers an automated log audit record (<code className="text-violet-400 bg-violet-950/20 px-1.5 py-0.5 rounded font-mono">staff.profile_update</code>). This security entry stores both your old name, new name, and clerk metadata in the clinic's permanent database history.
               </span>
             </div>
           </div>
