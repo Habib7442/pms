@@ -1,9 +1,10 @@
 "use server";
 
-import { currentUser } from "@clerk/nextjs/server";
+import { currentUser, createClerkClient } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { staffSyncSchema } from "@/lib/validators";
 import { revalidatePath } from "next/cache";
+import { requireStaff } from "@/lib/auth";
 
 interface SyncResult {
   success: boolean;
@@ -82,5 +83,82 @@ export async function syncStaff(): Promise<SyncResult> {
     return { success: true, data };
   } catch (error: any) {
     return { success: false, error: error?.message || "Internal server error during synchronization" };
+  }
+}
+
+interface UpdateProfileResult {
+  success: boolean;
+  error?: string;
+}
+
+/**
+ * Updates the currently logged in staff user's profile details.
+ * Syncs the changes into Clerk (First/Last name) and Supabase database.
+ */
+export async function updateStaffProfile(
+  fullName: string
+): Promise<UpdateProfileResult> {
+  try {
+    // 1. Enforce active staff authentication
+    const staff = await requireStaff();
+
+    // 2. Input validation
+    const trimmedName = fullName?.trim() ?? "";
+    if (trimmedName.length < 2) {
+      return { success: false, error: "Profile name must be at least 2 characters long" };
+    }
+    if (trimmedName.length > 100) {
+      return { success: false, error: "Profile name is too long" };
+    }
+
+    // 3. Split name for Clerk updateUser
+    const parts = trimmedName.split(/\s+/);
+    const firstName = parts[0];
+    const lastName = parts.slice(1).join(" ") || "";
+
+    // 4. Update name in Clerk
+    const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+    await clerk.users.updateUser(staff.clerk_user_id, {
+      firstName,
+      lastName: lastName || undefined,
+    });
+
+    const adminClient = createAdminClient();
+
+    // 5. Update staff full_name in Supabase
+    const { error: dbError } = await adminClient
+      .from("staff")
+      .update({ full_name: trimmedName })
+      .eq("clerk_user_id", staff.clerk_user_id);
+
+    if (dbError) {
+      console.error("Database error updating staff profile:", dbError.message);
+      return { success: false, error: `Database error: ${dbError.message}` };
+    }
+
+    // 6. Write to immutable audit_log
+    const { error: auditError } = await adminClient.from("audit_log").insert({
+      actor_clerk_id: staff.clerk_user_id,
+      actor_staff_id: staff.id,
+      action: "staff.profile_update",
+      entity_type: "staff",
+      entity_id: staff.id,
+      metadata: {
+        old_name: staff.full_name,
+        new_name: trimmedName,
+      },
+    });
+
+    if (auditError) {
+      console.warn("Failed to write profile update audit log:", auditError.message);
+    }
+
+    // 7. Revalidate path
+    revalidatePath("/settings");
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error("Exception in updateStaffProfile server action:", error.message);
+    return { success: false, error: error?.message || "Internal server error" };
   }
 }

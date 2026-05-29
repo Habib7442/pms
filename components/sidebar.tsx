@@ -10,7 +10,8 @@ import {
   UserSquare2,
   LogOut,
   Settings,
-  HelpCircle
+  HelpCircle,
+  User
 } from "lucide-react";
 import { DbStaff } from "@/lib/auth";
 
@@ -116,8 +117,8 @@ export function Sidebar({ staff }: SidebarProps) {
                     : "text-zinc-400 hover:text-zinc-100 hover:bg-[#121c30]/50 border border-transparent"
                   }`}
               >
-                <Settings className={`h-4.5 w-4.5 ${activePath === "settings" ? "text-[#8b5cf6]" : "text-zinc-500"}`} />
-                <span>Settings</span>
+                <User className={`h-4.5 w-4.5 ${activePath === "settings" ? "text-[#8b5cf6]" : "text-zinc-500"}`} />
+                <span>My Profile</span>
               </Link>
               <Link
                 href="/help"
