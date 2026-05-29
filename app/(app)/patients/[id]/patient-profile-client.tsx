@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { getPatientFileUrl } from "@/actions/patients";
 import { DbStaff } from "@/lib/auth";
+import { toast } from "sonner";
 
 interface PatientProfileClientProps {
   patient: any;
@@ -41,10 +42,10 @@ export function PatientProfileClient({ patient, staff }: PatientProfileClientPro
       if (res.success && res.url) {
         window.open(res.url, "_blank");
       } else {
-        alert(res.error ?? "Failed to retrieve signed URL.");
+        toast.error(res.error ?? "Failed to retrieve signed URL.");
       }
     } catch (e: any) {
-      alert("Error resolving private files: " + e.message);
+      toast.error("Error resolving private files: " + e.message);
     } finally {
       setResolvingFileId(null);
     }
