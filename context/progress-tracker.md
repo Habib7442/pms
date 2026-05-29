@@ -4,7 +4,7 @@
 *   **Phase 1: Foundation & Setup**
 
 ## Current Goal
-*   **Creating Staff Management Panel & Invites UI (Unit 1.3)**
+*   **Creating Patient Registration Demographics Form (Unit 2.1)**
 
 ---
 
@@ -18,7 +18,7 @@
 - [x] **Unit 1.2: Clerk Authentication & Sync**
   *   Integrate Clerk Auth inside Next.js App Router (Middleware gating).
   *   Create `syncStaff` action syncing Clerk metadata roles (`admin`, `doctor`, `receptionist`) into the database `staff` table.
-- [ ] **Unit 1.3: Staff Management Dashboard (Admin Only)**
+- [x] **Unit 1.3: Staff Management Dashboard (Admin Only)**
   *   Admin view listing all clinic staff.
   *   Invite new staff members and trigger deactivation toggles.
 
@@ -71,4 +71,5 @@
 *   **AD-01 (Clerk Third-Party Auth Integration)**: Registered Clerk as a third-party auth provider inside Supabase instead of syncing passwords. Allows Postgres RLS to directly authenticate Clerk JWT tokens without routing custom APIs.
 
 ## Session Notes
-*   **2026-05-29 (Session 1)**: Initialized six-file context documents inside `/context`. Applied chronological DDL migrations (`01` through `05` scripts) containing core tables, GIN fuzzy indexes, security definer helpers, RLS policies on all tables, private bucket storage variables, and counter seeds. Installed dependencies (`@clerk/nextjs`, `@supabase/supabase-js`, `zod`), created Server/Browser Supabase clients, configured `getCurrentStaff` and `requireRole` RBAC helpers, coded `syncStaff` Server Action mirroring Clerk profile metadata and blocking deactivated staff. Configured Clerk proxy routing in `proxy.ts` (handling auto-proxy routing matching `/__clerk/(.*)` paths), wrapped layout `<body>` in `<ClerkProvider>` to avoid hydration bugs, and created custom sign-in (`/sign-in`) and active clinician dashboard `/`. Build verification (`npx tsc --noEmit`) passes cleanly with zero errors. All code successfully committed and pushed to GitHub main branch. Ready to begin Unit 1.3 staff control panel.
+*   **2026-05-29 (Session 1)**: Initialized six-file context documents inside `/context`. Applied chronological DDL migrations (`01` through `05` scripts) containing core tables, GIN fuzzy indexes, security definer helpers, RLS policies on all tables, private bucket storage variables, and counter seeds. Installed dependencies (`@clerk/nextjs`, `@supabase/supabase-js`, `zod`), created Server/Browser Supabase clients, configured `getCurrentStaff` and `requireRole` RBAC helpers, coded `syncStaff` Server Action mirroring Clerk profile metadata and blocking deactivated staff. Configured Clerk proxy routing in `proxy.ts` (handling auto-proxy routing matching `/__clerk/(.*)` paths), wrapped layout `<body>` in `<ClerkProvider>` to avoid hydration bugs, and created custom sign-in (`/sign-in`) and active clinician dashboard `/`. Build verification (`npx tsc --noEmit`) passes cleanly with zero errors. All code successfully committed and pushed to GitHub main branch.
+*   **2026-05-29 (Session 2)**: Shifted system styling to modern Donezo-inspired Clinical Emerald Light Mode. Updated `globals.css` with clean semantic light HSL tokens, updated `ui-context.md`, created left navigation `Sidebar` and wrapped app templates. Coded admin actions `inviteStaffUser` (inviting through Clerk backend) and `toggleStaffStatus` (revoking Postgres RLS credentials), and fully deployed `app/(app)/admin/staff` directory (metrics panels, invite modals, and interactive loading data lists) gated by `requireRole(['admin'])`. Verified type-checking (`npx tsc --noEmit`) compiles successfully. All files committed and pushed to GitHub master branch. Ready to begin Phase 2.
