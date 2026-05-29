@@ -38,7 +38,7 @@ export default function RootLayout({
         inter.variable
       )}
     >
-      <body className="min-h-full flex flex-col bg-zinc-950 text-zinc-50 antialiased">
+      <body className="min-h-full flex flex-col bg-background text-foreground antialiased">
         <ClerkProvider>
           {children}
         </ClerkProvider>

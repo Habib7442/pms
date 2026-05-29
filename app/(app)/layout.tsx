@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { syncStaff } from "@/actions/staff";
+import { Sidebar } from "@/components/sidebar";
 
 /**
- * Global Gated Application Layout for clinical workspace routes.
- * Ensures that staff profiles are synced on each load, and blocks deactivated staff.
+ * Protected App Router Layout.
+ * Combines Clerk-to-Supabase user syncing with the Clinical Navigation Sidebar.
  */
 export default async function AppLayout({
   children,
@@ -16,7 +17,6 @@ export default async function AppLayout({
     console.error("Staff database synchronization failed:", result.error);
     
     if (result.error === "This staff account has been deactivated") {
-      // Redirect with specific query parameter so the login screen can show a clear message
       redirect("/sign-in?error=deactivated");
     }
     
@@ -24,8 +24,14 @@ export default async function AppLayout({
   }
 
   return (
-    <div className="flex flex-col flex-1">
-      {children}
+    <div className="flex min-h-screen bg-[#f8fafc] text-slate-800 antialiased overflow-hidden">
+      {/* Left Sidebar Menu */}
+      <Sidebar activePath="dashboard" />
+
+      {/* Right Content Panel */}
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto">
+        {children}
+      </div>
     </div>
   );
 }

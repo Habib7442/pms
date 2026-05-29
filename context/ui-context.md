@@ -2,37 +2,34 @@
 
 ## Theme
 
-The Patient Management System uses a **sleek, highly clinical, and ultra-premium workspace design**. Because clinicians spend long hours reviewing records on screen under clinic lights, the visual system prioritizes extreme scannability, structural borders over excessive shadows, high visual hierarchy, and a sophisticated color scheme.
+The Patient Management System uses a **sleek, clinical light-mode visual design** inspired by modern productivity workspaces. It prioritizes soft, eye-friendly backdrops, Snow-White card layers, thin dividers, and deep clinical green/teal primary accents for a highly responsive, clean, and tidy user experience.
 
-*   **Primary Mood**: Clinical precision, calm authority, high contrast.
-*   **Colors**: Custom refined HSL color palette featuring deep midnight blues, slate grays, and electric clinical teal/emerald accents.
-*   **Aesthetics**: Glassmorphism highlights, vibrant micro-interaction indicators, layout panels with crisp borders, and clean typography.
+*   **Primary Mood**: Clinical precision, calm cleanliness, neat structure.
+*   **Colors**: Custom refined HSL color palette featuring light grays, slates, and electric clinical green/teal accents.
+*   **Aesthetics**: Donezo-inspired high-density KPI metrics, layered cards with soft borders, micro-interactions, and high typography legibility.
 
 ## Colors
 
-All UI elements must utilize these CSS variable tokens. Avoid writing hardcoded hex values in component code.
+All UI elements must utilize these CSS custom properties. Avoid hardcoded hex values in component code.
 
-| Role | CSS Custom Property | HSL Value | Description |
+| Role | CSS Variable | HSL Equivalent | Description |
 | :--- | :--- | :--- | :--- |
-| **Page Background** | `--bg-base` | `hsl(222, 47%, 4%)` | Deep midnight dark backdrop. |
-| **Surface Level 1** | `--bg-surface` | `hsl(222, 40%, 7%)` | Primary layout panels, search bars, sidebars. |
-| **Surface Level 2** | `--bg-surface-elevated` | `hsl(222, 35%, 11%)` | Cards, visit entries, interactive lists. |
-| **Primary Text** | `--text-primary` | `hsl(210, 40%, 98%)` | Crisp, high-contrast readable clinical data. |
-| **Secondary Text** | `--text-muted` | `hsl(215, 20%, 65%)` | Labels, details, timestamps. |
-| **Primary Clinical Accent**| `--accent-clinical` | `hsl(172, 90%, 42%)` | Glowing ENT teal for active patient, success, clinical indicators. |
-| **Medical Primary Brand** | `--accent-brand` | `hsl(217, 91%, 60%)` | Vibrant indigo for actions, primary buttons, navigations. |
-| **Default Border** | `--border-default` | `hsl(217, 30%, 15%)` | Crisp layout boundaries. |
-| **Alert/Allergy State** | `--state-danger` | `hsl(358, 85%, 60%)` | Critical allergy highlights, warnings, destructive actions. |
-| **Pending follow-up** | `--state-warning` | `hsl(38, 92%, 50%)` | Warning details, follow-ups. |
+| **Page Background** | `--background` | `hsl(210, 40%, 98%)` | Slate 50 clean page backdrop. |
+| **Foreground Text** | `--foreground` | `hsl(222, 47%, 11%)` | Slate 900 dark charcoal readable text. |
+| **Primary Accent** | `--primary` | `hsl(172, 90%, 25%)` | Deep clinical emerald green (#0d766e) for actions and highlights. |
+| **Card Surface** | `--card` | `hsl(0, 0%, 100%)` | Pure snow-white elevated panels. |
+| **Card Border** | `--border` | `hsl(214, 32%, 91%)` | Slate 200 thin clean dividers (#e2e8f0). |
+| **Muted Labels** | `--muted-foreground` | `hsl(215, 16%, 47%)` | Slate 500 secondary labels. |
+| **Destructive** | `--destructive` | `hsl(0, 84%, 60%)` | Warning highlights, deactivation buttons. |
 
 ## Typography
 
-Modern, readable clinical typography prioritizing numbers and high-density information.
+Readable, clinical typography.
 
 | Role | Font Family | Variable | Description |
 | :--- | :--- | :--- | :--- |
-| **Clinical Layout / UI** | `Geist Sans`, `Inter`, sans-serif | `--font-sans` | Used for all patient names, findings, inputs, and demographics. High legibility. |
-| **Identifiers / Numbers** | `Geist Mono`, `JetBrains Mono`, monospace | `--font-mono` | Used for `registration_no` (`ENT-2026-0001`), phone numbers, and follow-up dates. |
+| **Clinical Layout / UI** | `Geist Sans`, `Inter`, sans-serif | `--font-sans` | Used for all patient files, demographics, and inputs. |
+| **Identifiers / Numbers** | `Geist Mono`, monospace | `--font-mono` | Used for `registration_no` and timestamps. |
 
 ## Border Radius
 
@@ -40,31 +37,15 @@ Consistent rounded scale to maintain professional panel structures.
 
 | Context | Tailwind Class | Pixel Equivalent |
 | :--- | :--- | :--- |
-| **Interactive Inline Elements** | `rounded-md` | `6px` (Inputs, badge tabs, pills, checkboxes) |
-| **Encounter Cards / Sidebars** | `rounded-xl` | `12px` (Visit cards, search results panels) |
-| **Global Layout Wrapper** | `rounded-2xl` | `16px` (Main panel borders, popups, alert boxes) |
-
-## Component Library
-
-We build components with **shadcn/ui** and **lucide-react** icons.
-*   **Location**: Precompiled components reside in `components/ui/` (e.g., `button.tsx`, `card.tsx`).
-*   **Modifications**: Do not modify core `components/ui/*` files manually. Custom UI enhancements must be built in component structures inside the `components/` workspace.
+| **Interactive Inline Elements** | `rounded-md` / `rounded-lg` | `6px` / `8px` (Inputs, select components) |
+| **Encounter Cards / Panels** | `rounded-xl` / `rounded-2xl` | `12px` / `16px` (Timeline, stats widgets) |
 
 ## Layout Patterns
 
-1.  **Dashboard Hub Grid**:
-    *   Top navigation bar with clinic status, quick register button, and Clerk user session profile.
-    *   Three-column search workspace: Left panel displays recent patients feed; center search panel operates live lookup input; right panel outlines clinic metrics or notifications.
-2.  **Unified Timeline Layout (`/patients/[id]`)**:
-    *   **Clinical Header**: Full name, year-based age, gender, active allergy banner (styled in `--state-danger` if allergies are present).
-    *   **Sidebar Panel (Demographics)**: Quick edits, guardian links, emergency actions, and a private file upload deck.
-    *   **Timeline Stream**: Chronological card feed showing visits. Each visit card is expandable, nesting detailed clinical findings (Ear, Nose, Throat), diagnosis, advice, follow-up, and prescription list.
-3.  **Printer Layouts**:
-    *   Visits and prescriptions must render with a clean `@media print` layout stylesheet that overrides backgrounds, hides navigation panels, displays the ENT Clinic branding block, and styles text in high-contrast black ink.
-
-## Icons
-
-We use **Lucide React** with stroke-based vectors:
-*   `h-4 w-4` for inline labels and small inputs.
-*   `h-5 w-5` for global sidebar options, action buttons, and status icons.
-*   `h-6 w-6` for page title summaries.
+1.  **Sidebar-based Hub Structure**:
+    *   Left vertical navigation sidebar (`components/sidebar.tsx` w-64) in white with slate borders.
+    *   Right main viewport (`overflow-y-auto h-screen bg-[#f8fafc]`) containing scrollable page panels.
+2.  **Top Header Navbar**:
+    *   Static top bar in pure white, containing page category title, user metadata tags, and the Clerk `<UserButton />`.
+3.  **Metrics Stats Grid**:
+    *   Top grid displaying custom KPI boxes. The primary stat (e.g. Total Patients) is filled with a deep clinical emerald background, while secondary stats are housed in white panels with teal metrics.

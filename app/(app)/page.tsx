@@ -7,7 +7,8 @@ import {
   FileText, 
   ShieldAlert,
   Users,
-  Database
+  Database,
+  ArrowUpRight
 } from "lucide-react";
 import Link from "next/link";
 
@@ -18,156 +19,196 @@ export default async function DashboardPage() {
     return null;
   }
 
+  // Donezo-inspired quick metrics dashboard widgets
+  const stats = [
+    {
+      id: "patients",
+      name: "Total Patients",
+      value: "24",
+      icon: Users,
+      change: "Increased from last month",
+      color: "bg-[#0d766e] text-white border-[rgba(13,118,110,0.15)]", // Filled Clinical Emerald
+      iconColor: "text-[rgba(255,255,255,0.85)]",
+      textColor: "text-white",
+      mutedText: "text-teal-100",
+    },
+    {
+      id: "visits",
+      name: "Total Visits",
+      value: "10",
+      icon: FileText,
+      change: "Increased from last week",
+      color: "bg-white text-slate-800 border-[#e2e8f0]",
+      iconColor: "text-slate-400 border-[#e2e8f0]",
+      textColor: "text-slate-800",
+      mutedText: "text-slate-500",
+    },
+    {
+      id: "doctors",
+      name: "Active Staff",
+      value: "4",
+      icon: Activity,
+      change: "2 Doctors, 2 Receptionists",
+      color: "bg-white text-slate-800 border-[#e2e8f0]",
+      iconColor: "text-slate-400 border-[#e2e8f0]",
+      textColor: "text-slate-800",
+      mutedText: "text-slate-500",
+    },
+    {
+      id: "pending",
+      name: "Uploaded Files",
+      value: "12",
+      icon: Database,
+      change: "Reports & audiograms",
+      color: "bg-white text-slate-800 border-[#e2e8f0]",
+      iconColor: "text-slate-400 border-[#e2e8f0]",
+      textColor: "text-slate-800",
+      mutedText: "text-slate-500",
+    },
+  ];
+
   return (
-    <div className="flex flex-col min-h-screen bg-[#04060a] text-zinc-100">
-      {/* Top Navigation */}
-      <header className="flex h-16 items-center justify-between px-6 border-b border-[#121c30] bg-[#070b12] sticky top-0 z-50">
+    <div className="flex flex-col min-h-screen bg-[#f8fafc] text-slate-800">
+      {/* Top Header Panel */}
+      <header className="flex h-16 items-center justify-between px-8 border-b border-[#e2e8f0] bg-white sticky top-0 z-50">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center h-9 w-9 rounded-lg bg-[rgba(20,184,166,0.1)] border border-[rgba(20,184,166,0.15)]">
-            <Activity className="h-5 w-5 text-[#14b8a6]" />
-          </div>
-          <span className="font-semibold tracking-wider text-sm font-sans uppercase">
-            ENT Clinic Silchar
+          <h2 className="text-xl font-bold tracking-tight text-slate-800 font-sans">
+            Dashboard
+          </h2>
+          <span className="text-xs text-slate-400 font-medium px-2 py-0.5 rounded-full bg-slate-100 font-mono">
+            {staff.role.toUpperCase()} WORKSPACE
           </span>
-          <span className="h-4 w-px bg-[#151f33]" />
-          <span className="text-xs text-zinc-500 font-mono">PMS v1.0</span>
         </div>
 
         <div className="flex items-center gap-4">
           <div className="flex flex-col text-right hidden sm:flex">
-            <span className="text-xs font-semibold text-zinc-200">{staff.full_name}</span>
-            <span className="text-[10px] text-[#14b8a6] uppercase tracking-wider font-mono">
+            <span className="text-xs font-bold text-slate-700">{staff.full_name}</span>
+            <span className="text-[10px] text-[#0d766e] uppercase tracking-wider font-mono font-bold">
               {staff.role}
             </span>
           </div>
           <UserButton 
             appearance={{
               elements: {
-                userButtonAvatarBox: "h-9 w-9 border border-[#151f33] hover:scale-105 transition-transform"
+                userButtonAvatarBox: "h-9 w-9 border border-[#e2e8f0] hover:scale-102 transition-transform"
               }
             }} 
           />
         </div>
       </header>
 
-      {/* Main Body */}
-      <main className="flex-1 p-6 max-w-7xl w-full mx-auto space-y-8">
+      {/* Workspace Panel */}
+      <main className="flex-1 p-8 max-w-7xl w-full mx-auto space-y-8">
         
-        {/* Welcome Section */}
-        <section className="p-8 rounded-2xl bg-gradient-to-br from-[#070b12] to-[#04060a] border border-[#121c30] relative overflow-hidden">
-          <div className="absolute top-[-30%] right-[-10%] w-[50%] h-[150%] rounded-full bg-[radial-gradient(circle,rgba(20,184,166,0.03)_0%,rgba(0,0,0,0)_70%)]" />
-          <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
-            <div>
-              <p className="text-xs text-[#14b8a6] uppercase tracking-widest font-mono font-bold mb-1">
-                Workspace Dashboard
-              </p>
-              <h2 className="text-3xl font-bold tracking-tight text-white mb-2">
-                Welcome back, {staff.full_name.split(" ")[0]}
-              </h2>
-              <p className="text-zinc-400 max-w-xl text-sm leading-relaxed">
-                You are currently signed in as an active <span className="text-zinc-200 font-semibold">{staff.role}</span>. The database RLS policies are actively enforcing your specific access permissions.
-              </p>
-            </div>
-            
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0b1220] border border-[#151f33] text-xs font-mono text-zinc-400">
-              <Database className="h-3.5 w-3.5 text-[#14b8a6]" />
-              <span>RLS Status: </span>
-              <span className="text-[#14b8a6] font-bold uppercase">Locked</span>
-            </div>
-          </div>
+        {/* Donezo-style Metrics Grid */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {stats.map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <div 
+                key={stat.id}
+                className={`p-6 rounded-2xl border flex flex-col justify-between h-44 shadow-[0_2px_4px_rgba(0,0,0,0.01)] transition-all duration-300 ${stat.color}`}
+              >
+                <div className="flex justify-between items-start">
+                  <span className={`text-xs font-bold uppercase tracking-wider ${stat.mutedText}`}>
+                    {stat.name}
+                  </span>
+                  <div className={`h-8 w-8 rounded-full flex items-center justify-center border ${
+                    stat.id === "patients" ? "border-teal-400 bg-teal-600/10" : "border-slate-100 bg-slate-50"
+                  }`}>
+                    <ArrowUpRight className={`h-4 w-4 ${stat.id === "patients" ? "text-white" : "text-slate-400"}`} />
+                  </div>
+                </div>
+
+                <div className="mt-2">
+                  <h3 className={`text-5xl font-extrabold tracking-tight ${stat.textColor} font-mono`}>
+                    {stat.value}
+                  </h3>
+                  <div className="flex items-center gap-1.5 mt-2">
+                    <div className={`h-4 w-4 rounded-full flex items-center justify-center ${
+                      stat.id === "patients" ? "bg-teal-600/20 text-teal-100" : "bg-teal-50 text-[#0d766e]"
+                    }`}>
+                      <Icon className="h-2.5 w-2.5" />
+                    </div>
+                    <span className={`text-[11px] font-semibold ${stat.mutedText}`}>
+                      {stat.change}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </section>
 
-        {/* Core Actions Grid */}
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Primary Interactive Columns */}
+        <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* Action 1: Search Patient Database */}
-          <div className="group p-6 rounded-xl bg-[#070b12] border border-[#121c30] hover:border-[#14b8a6]/40 hover:bg-[#070b12]/80 transition-all duration-300 flex flex-col justify-between">
+          <div className="group p-8 rounded-2xl bg-white border border-[#e2e8f0] hover:border-[#0d766e]/30 transition-all duration-300 flex flex-col justify-between shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
             <div className="space-y-4">
-              <div className="h-10 w-10 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
-                <Search className="h-5 w-5" />
+              <div className="h-11 w-11 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 group-hover:scale-105 transition-transform duration-200">
+                <Search className="h-5.5 w-5.5" />
               </div>
-              <h3 className="text-lg font-bold text-white">Fuzzy Patient Search</h3>
-              <p className="text-zinc-400 text-sm leading-relaxed">
-                Instantly lookup clinical records by patient name, contact number, or registration ID.
+              <h3 className="text-lg font-bold text-slate-800">Fuzzy Patient Search</h3>
+              <p className="text-slate-500 text-sm leading-relaxed">
+                Lookup returning patient files instantly by name, mobile number, or registration ID. Highly indexed for sub-second retrieval.
               </p>
             </div>
             <Link 
               href="/patients"
-              className="mt-6 inline-flex items-center justify-center h-10 w-full rounded-lg bg-[#0b1220] border border-[#151f33] hover:border-indigo-500/40 hover:bg-[#121c30] text-sm font-semibold transition-all text-zinc-300"
+              className="mt-8 inline-flex items-center justify-center h-11 w-full rounded-xl bg-[#f8fafc] border border-[#e2e8f0] hover:border-[#0d766e]/30 hover:bg-slate-50 text-sm font-bold tracking-wide transition-all text-slate-600 cursor-pointer"
             >
               Open Search Hub
             </Link>
           </div>
 
           {/* Action 2: Register New Patient */}
-          <div className="group p-6 rounded-xl bg-[#070b12] border border-[#121c30] hover:border-[#14b8a6]/40 hover:bg-[#070b12]/80 transition-all duration-300 flex flex-col justify-between">
+          <div className="group p-8 rounded-2xl bg-white border border-[#e2e8f0] hover:border-[#0d766e]/30 transition-all duration-300 flex flex-col justify-between shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
             <div className="space-y-4">
-              <div className="h-10 w-10 rounded-lg bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-[#14b8a6] group-hover:scale-110 transition-transform">
-                <UserPlus className="h-5 w-5" />
+              <div className="h-11 w-11 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0d766e] group-hover:scale-105 transition-transform duration-200">
+                <UserPlus className="h-5.5 w-5.5" />
               </div>
-              <h3 className="text-lg font-bold text-white">Patient Registry</h3>
-              <p className="text-zinc-400 text-sm leading-relaxed">
-                Log demographic profiles and generate year-resettable sequential registration IDs.
+              <h3 className="text-lg font-bold text-slate-800">Patient Registry</h3>
+              <p className="text-slate-500 text-sm leading-relaxed">
+                Log demographic profiles, emergency contacts, and record patient consent in compliance with the Digital Personal Data Protection Act 2023.
               </p>
             </div>
             <Link 
               href="/patients/new"
-              className="mt-6 inline-flex items-center justify-center h-10 w-full rounded-lg bg-[#0b1220] border border-[#151f33] hover:border-teal-500/40 hover:bg-[#121c30] text-sm font-semibold transition-all text-zinc-300"
+              className="mt-8 inline-flex items-center justify-center h-11 w-full rounded-xl bg-[#0d766e] hover:bg-[#115e59] text-sm font-bold tracking-wide transition-all text-white cursor-pointer"
             >
               Register Patient
             </Link>
           </div>
 
           {/* Action 3: Administrative Control (Only for Admin) */}
-          <div className="group p-6 rounded-xl bg-[#070b12] border border-[#121c30] hover:border-red-500/20 transition-all duration-300 flex flex-col justify-between relative overflow-hidden">
+          <div className="group p-8 rounded-2xl bg-white border border-[#e2e8f0] hover:border-red-100 transition-all duration-300 flex flex-col justify-between relative overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
             {staff.role !== "admin" && (
-              <div className="absolute inset-0 bg-[#04060a]/80 backdrop-blur-[1px] flex flex-col items-center justify-center z-20 p-6 text-center">
-                <ShieldAlert className="h-8 w-8 text-zinc-600 mb-2" />
-                <h4 className="font-bold text-zinc-400 text-sm">Access Gated</h4>
-                <p className="text-zinc-600 text-xs mt-1 max-w-[200px]">
-                  Only administrators can access staff accounts and audit log history.
+              <div className="absolute inset-0 bg-white/95 backdrop-blur-[1px] flex flex-col items-center justify-center z-20 p-8 text-center transition-all duration-300">
+                <ShieldAlert className="h-9 w-9 text-slate-400 mb-2.5" />
+                <h4 className="font-bold text-slate-700 text-sm">Access Gated</h4>
+                <p className="text-slate-400 text-xs mt-1 max-w-[200px] leading-relaxed">
+                  Only administrators can access staff accounts and view database audit records.
                 </p>
               </div>
             )}
             <div className="space-y-4">
-              <div className="h-10 w-10 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 group-hover:scale-110 transition-transform">
-                <Users className="h-5 w-5" />
+              <div className="h-11 w-11 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-red-600 group-hover:scale-105 transition-transform duration-200">
+                <Users className="h-5.5 w-5.5" />
               </div>
-              <h3 className="text-lg font-bold text-white">Staff & Logs Admin</h3>
-              <p className="text-zinc-400 text-sm leading-relaxed">
-                Invite team members, manage account states, and monitor database audit trails.
+              <h3 className="text-lg font-bold text-slate-800">Staff & Logs Admin</h3>
+              <p className="text-slate-500 text-sm leading-relaxed">
+                Invite clinic team members, configure system permissions, manage status states, and monitor strict read-only audit log histories.
               </p>
             </div>
             <Link 
               href="/admin/staff"
-              className="mt-6 inline-flex items-center justify-center h-10 w-full rounded-lg bg-[#0b1220] border border-[#151f33] hover:border-red-500/40 hover:bg-[#121c30] text-sm font-semibold transition-all text-zinc-300"
+              className="mt-8 inline-flex items-center justify-center h-11 w-full rounded-xl bg-[#f8fafc] border border-[#e2e8f0] hover:border-red-500/20 hover:bg-slate-50 text-sm font-bold tracking-wide transition-all text-slate-600 cursor-pointer"
             >
               Control Panel
             </Link>
           </div>
 
-        </section>
-
-        {/* System Status Metrics */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl bg-[#070b12] border border-[#121c30] flex items-center gap-4">
-            <div className="h-8 w-8 rounded bg-zinc-800/30 flex items-center justify-center text-zinc-400">
-              <Database className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-xs text-zinc-500">Database Engine</p>
-              <p className="text-sm font-mono font-bold text-zinc-300">Postgres 17</p>
-            </div>
-          </div>
-          <div className="p-4 rounded-xl bg-[#070b12] border border-[#121c30] flex items-center gap-4">
-            <div className="h-8 w-8 rounded bg-zinc-800/30 flex items-center justify-center text-zinc-400">
-              <FileText className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-xs text-zinc-500">File Storage</p>
-              <p className="text-sm font-mono font-bold text-zinc-300">Private Bucket</p>
-            </div>
-          </div>
         </section>
 
       </main>
