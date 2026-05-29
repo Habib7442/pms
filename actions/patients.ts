@@ -311,6 +311,7 @@ export async function getPatientDetail(
           category,
           file_size,
           created_at,
+          uploaded_by,
           uploader:staff!uploaded_by (
             full_name
           )
@@ -611,6 +612,414 @@ export async function recordVisit(
     return { success: false, error: error?.message || "Internal server error" };
   }
 }
+
+/**
+ * Uploads a patient file (PDF or Image) to private Supabase storage and logs its metadata.
+ * Securely restricts access to authenticated active staff members.
+ */
+export async function uploadPatientFile(
+  patientId: string,
+  formData: FormData
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // 1. Enforce active staff authentication
+    const staff = await requireStaff();
+
+    // 2. Extract inputs from FormData
+    const file = formData.get("file") as File;
+    const category = formData.get("category") as string;
+
+    if (!file || file.size === 0) {
+      return { success: false, error: "No file was selected for upload" };
+    }
+
+    if (!category) {
+      return { success: false, error: "Please select a valid report category" };
+    }
+
+    // Validate report categories
+    const validCategories = ["report", "scan", "audiometry", "prescription", "other"];
+    if (!validCategories.includes(category)) {
+      return { success: false, error: "Invalid report category specified" };
+    }
+
+    // 3. Validate file constraints (Max 15MB, restricted mime types)
+    const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15 MB
+    if (file.size > MAX_FILE_SIZE) {
+      return { success: false, error: "File size exceeds the maximum limit of 15MB" };
+    }
+
+    const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+      return { 
+        success: false, 
+        error: "Invalid file format. Only JPEG, PNG, WebP, and PDF files are accepted." 
+      };
+    }
+
+    const supabase = createAdminClient();
+
+    // 4. Sanitize file name and compile storage path
+    const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
+    const storagePath = `${patientId}/${Date.now()}_${sanitizedName}`;
+
+    // Read the file ArrayBuffer on the server and convert to a Buffer for Node Supabase Storage upload
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    // 5. Upload buffer to private patient-files bucket
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from("patient-files")
+      .upload(storagePath, buffer, {
+        contentType: file.type,
+        duplex: "half", // Required for node-fetch body stream transmission
+      });
+
+    if (uploadError) {
+      console.error("Failed to upload file to Supabase storage:", uploadError.message);
+      return { success: false, error: `Storage upload failed: ${uploadError.message}` };
+    }
+
+    // 6. Insert file details in the patient_files table
+    const { data: newFileRecord, error: dbError } = await supabase
+      .from("patient_files")
+      .insert({
+        patient_id: patientId,
+        storage_path: storagePath,
+        file_name: file.name,
+        mime_type: file.type,
+        category: category,
+        file_size: file.size,
+        uploaded_by: staff.id
+      })
+      .select("id")
+      .single();
+
+    if (dbError || !newFileRecord) {
+      console.error("Failed to insert patient file record:", dbError);
+      
+      // Clean up orphaned storage object on database failure
+      await supabase.storage.from("patient-files").remove([storagePath]);
+
+      return {
+        success: false,
+        error: `Database save failed: ${dbError?.message || "failed to retrieve inserted record ID"}`
+      };
+    }
+
+    // 7. Append secure log entry to immutable audit log table
+    const { error: auditError } = await supabase.from("audit_log").insert({
+      actor_clerk_id: staff.clerk_user_id,
+      actor_staff_id: staff.id,
+      action: "file.upload",
+      entity_type: "patient_files",
+      entity_id: newFileRecord.id,
+      metadata: {
+        file_name: file.name,
+        category: category,
+        file_size: file.size
+      },
+    });
+
+    if (auditError) {
+      console.warn("Failed to write file.upload audit log, continuing:", auditError.message);
+    }
+
+    // 8. Refresh the patient details timeline view
+    revalidatePath(`/patients/${patientId}`);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Exception in uploadPatientFile Server Action:", error.message);
+    return { success: false, error: error?.message || "Internal server error" };
+  }
+}
+
+/**
+ * Permanently deletes a patient diagnostic file from storage and records metadata.
+ * Securely restricts access to Admins or the original file uploader.
+ */
+export async function deletePatientFile(
+  fileId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // 1. Enforce active staff session
+    const staff = await requireStaff();
+    const supabase = createAdminClient();
+
+    // 2. Fetch file record to verify existence and permissions
+    const { data: file, error: fetchError } = await supabase
+      .from("patient_files")
+      .select("*")
+      .eq("id", fileId)
+      .single();
+
+    if (fetchError || !file) {
+      return { success: false, error: "File not found or already deleted" };
+    }
+
+    // 3. Authorization gate: Admin or Uploader
+    if (staff.role !== "admin" && file.uploaded_by !== staff.id) {
+      return { success: false, error: "Forbidden: Only admins or the original uploader can delete reports" };
+    }
+
+    // 4. Delete storage object
+    const { error: storageError } = await supabase.storage
+      .from("patient-files")
+      .remove([file.storage_path]);
+
+    if (storageError) {
+      console.warn("Storage deletion warning (continuing with database row):", storageError.message);
+    }
+
+    // 5. Delete database record
+    const { error: dbError } = await supabase
+      .from("patient_files")
+      .delete()
+      .eq("id", fileId);
+
+    if (dbError) {
+      console.error("Failed to delete patient file database record:", dbError);
+      return { success: false, error: `Database save failed: ${dbError.message}` };
+    }
+
+    // 6. Log audit event
+    const { error: auditError } = await supabase.from("audit_log").insert({
+      actor_clerk_id: staff.clerk_user_id,
+      actor_staff_id: staff.id,
+      action: "file.delete",
+      entity_type: "patient_files",
+      entity_id: fileId,
+      metadata: {
+        file_name: file.file_name,
+        category: file.category
+      },
+    });
+
+    if (auditError) {
+      console.warn("Failed to write file.delete audit log:", auditError.message);
+    }
+
+    // 7. Refresh cached timeline views
+    revalidatePath(`/patients/${file.patient_id}`);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Exception in deletePatientFile Server Action:", error.message);
+    return { success: false, error: error?.message || "Internal server error" };
+  }
+}
+
+/**
+ * Deletes a clinical consultation visit record, cascade-deleting associated prescriptions and items.
+ * Securely restricts access to Doctors and Admins.
+ */
+export async function deleteVisit(
+  visitId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // 1. Enforce active Doctor or Admin session
+    const staff = await requireRole(["admin", "doctor"]);
+    const supabase = createAdminClient();
+
+    // 2. Fetch visit record to extract patient ID for page revalidation
+    const { data: visit, error: fetchError } = await supabase
+      .from("visits")
+      .select("patient_id, diagnosis")
+      .eq("id", visitId)
+      .single();
+
+    if (fetchError || !visit) {
+      return { success: false, error: "Clinical encounter not found or already deleted" };
+    }
+
+    // 3. Delete visit row (cascades to prescriptions/items)
+    const { error: deleteError } = await supabase
+      .from("visits")
+      .delete()
+      .eq("id", visitId);
+
+    if (deleteError) {
+      console.error("Failed to delete visit database record:", deleteError);
+      return { success: false, error: `Database deletion failed: ${deleteError.message}` };
+    }
+
+    // 4. Log audit event
+    const { error: auditError } = await supabase.from("audit_log").insert({
+      actor_clerk_id: staff.clerk_user_id,
+      actor_staff_id: staff.id,
+      action: "visit.delete",
+      entity_type: "visits",
+      entity_id: visitId,
+      metadata: {
+        diagnosis: visit.diagnosis || "No diagnosis logged"
+      },
+    });
+
+    if (auditError) {
+      console.warn("Failed to write visit.delete audit log:", auditError.message);
+    }
+
+    // 5. Refresh timeline view
+    revalidatePath(`/patients/${visit.patient_id}`);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Exception in deleteVisit Server Action:", error.message);
+    return { success: false, error: error?.message || "Internal server error" };
+  }
+}
+
+/**
+ * Updates an existing clinical encounter visit details and adjusts prescription medications dynamic list.
+ * Securely restricts access to Doctors and Admins.
+ */
+export async function updateVisit(
+  visitId: string,
+  data: VisitInsertInput
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // 1. Enforce active Doctor or Admin session
+    const staff = await requireRole(["admin", "doctor"]);
+
+    // 2. Validate input schemas
+    const validated = visitInsertSchema.safeParse(data);
+    if (!validated.success) {
+      return { 
+        success: false, 
+        error: validated.error.issues.map(e => e.message).join(", ") 
+      };
+    }
+
+    const supabase = createAdminClient();
+
+    // 3. Fetch visit to check patient ID
+    const { data: visit, error: fetchError } = await supabase
+      .from("visits")
+      .select("patient_id")
+      .eq("id", visitId)
+      .single();
+
+    if (fetchError || !visit) {
+      return { success: false, error: "Clinical encounter not found" };
+    }
+
+    // 4. Update visit details in visits table
+    const { error: visitError } = await supabase
+      .from("visits")
+      .update({
+        chief_complaint: validated.data.chiefComplaint || null,
+        ear_findings: validated.data.earFindings || null,
+        nose_findings: validated.data.noseFindings || null,
+        throat_findings: validated.data.throatFindings || null,
+        other_findings: validated.data.otherFindings || null,
+        diagnosis: validated.data.diagnosis || null,
+        procedure_done: validated.data.procedureDone || null,
+        advice: validated.data.advice || null,
+        follow_up_date: validated.data.followUpDate || null,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", visitId);
+
+    if (visitError) {
+      console.error("Failed to update visit record:", visitError);
+      return { success: false, error: `Database update failed: ${visitError.message}` };
+    }
+
+    // 5. Manage Prescription & medicines items list
+    const medicines = validated.data.medicines || [];
+    
+    // Check if prescription row currently exists
+    const { data: currentRx } = await supabase
+      .from("prescriptions")
+      .select("id")
+      .eq("visit_id", visitId)
+      .maybeSingle();
+
+    if (currentRx) {
+      if (medicines.length === 0) {
+        // Delete parent prescription (cascades to delete items)
+        await supabase.from("prescriptions").delete().eq("id", currentRx.id);
+      } else {
+        // Update prescription notes
+        await supabase
+          .from("prescriptions")
+          .update({ notes: validated.data.prescriptionNotes || null })
+          .eq("id", currentRx.id);
+
+        // Delete previous items list
+        await supabase.from("prescription_items").delete().eq("prescription_id", currentRx.id);
+
+        // Re-insert updated items with sequential sort_order indexes
+        const rxItems = medicines.map((med, index) => ({
+          prescription_id: currentRx.id,
+          drug_name: med.drugName,
+          dosage: med.dosage || null,
+          frequency: med.frequency || null,
+          duration: med.duration || null,
+          instructions: med.instructions || null,
+          sort_order: index
+        }));
+
+        await supabase.from("prescription_items").insert(rxItems);
+      }
+    } else if (medicines.length > 0) {
+      // Create a brand new prescription if not previously existing
+      const { data: newRx, error: rxError } = await supabase
+        .from("prescriptions")
+        .insert({
+          visit_id: visitId,
+          patient_id: visit.patient_id,
+          notes: validated.data.prescriptionNotes || null,
+          created_by: staff.id
+        })
+        .select("id")
+        .single();
+
+      if (rxError || !newRx) {
+        throw new Error(`Failed to save prescriptions: ${rxError?.message || "unknown database error"}`);
+      }
+
+      const rxItems = medicines.map((med, index) => ({
+        prescription_id: newRx.id,
+        drug_name: med.drugName,
+        dosage: med.dosage || null,
+        frequency: med.frequency || null,
+        duration: med.duration || null,
+        instructions: med.instructions || null,
+        sort_order: index
+      }));
+
+      await supabase.from("prescription_items").insert(rxItems);
+    }
+
+    // 6. Log audit event
+    const { error: auditError } = await supabase.from("audit_log").insert({
+      actor_clerk_id: staff.clerk_user_id,
+      actor_staff_id: staff.id,
+      action: "visit.update",
+      entity_type: "visits",
+      entity_id: visitId,
+      metadata: {
+        diagnosis: validated.data.diagnosis || "No diagnosis logged"
+      },
+    });
+
+    if (auditError) {
+      console.warn("Failed to write visit.update audit log:", auditError.message);
+    }
+
+    // 7. Refresh timeline view
+    revalidatePath(`/patients/${visit.patient_id}`);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Exception in updateVisit Server Action:", error.message);
+    return { success: false, error: error?.message || "Internal server error" };
+  }
+}
+
+
 
 
 

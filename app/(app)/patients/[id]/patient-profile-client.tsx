@@ -19,11 +19,24 @@ import {
   Info,
   Clock,
   Loader2,
-  Edit
+  Edit,
+  Trash2
 } from "lucide-react";
-import { getPatientFileUrl } from "@/actions/patients";
+import { getPatientFileUrl, deletePatientFile, deleteVisit } from "@/actions/patients";
 import { DbStaff } from "@/lib/auth";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface PatientProfileClientProps {
   patient: any;
@@ -33,6 +46,43 @@ interface PatientProfileClientProps {
 export function PatientProfileClient({ patient, staff }: PatientProfileClientProps) {
   const [printingVisit, setPrintingVisit] = useState<any>(null);
   const [resolvingFileId, setResolvingFileId] = useState<string | null>(null);
+  const [deletingFileId, setDeletingFileId] = useState<string | null>(null);
+  const [deletingVisitId, setDeletingVisitId] = useState<string | null>(null);
+  const router = useRouter();
+
+  const handleDeleteFile = async (fileId: string) => {
+    setDeletingFileId(fileId);
+    try {
+      const res = await deletePatientFile(fileId);
+      if (res.success) {
+        toast.success("File deleted permanently.");
+        router.refresh();
+      } else {
+        toast.error(res.error ?? "Failed to delete file.");
+      }
+    } catch (e: any) {
+      toast.error("Error deleting file: " + e.message);
+    } finally {
+      setDeletingFileId(null);
+    }
+  };
+
+  const handleDeleteVisit = async (visitId: string) => {
+    setDeletingVisitId(visitId);
+    try {
+      const res = await deleteVisit(visitId);
+      if (res.success) {
+        toast.success("Consultation deleted permanently.");
+        router.refresh();
+      } else {
+        toast.error(res.error ?? "Failed to delete consultation.");
+      }
+    } catch (e: any) {
+      toast.error("Error deleting consultation: " + e.message);
+    } finally {
+      setDeletingVisitId(null);
+    }
+  };
 
   // 1. Enforce secure signed url previews for storage downloads
   const handleDownloadFile = async (file: any) => {
@@ -242,9 +292,12 @@ export function PatientProfileClient({ patient, staff }: PatientProfileClientPro
 
                     <VisitCard 
                       visit={visit} 
+                      patientId={patient.id}
                       staff={staff} 
                       onPrint={handlePrint} 
                       isFirst={index === 0} 
+                      onDelete={handleDeleteVisit}
+                      isDeleting={deletingVisitId === visit.id}
                     />
                   </div>
                 );
@@ -317,18 +370,61 @@ export function PatientProfileClient({ patient, staff }: PatientProfileClientPro
                       <div className="flex items-center justify-between pt-2.5 border-t border-[#151f33]/40 text-[10px] text-zinc-500">
                         <span>By {file.uploader?.full_name || "Staff"}</span>
                         
-                        <button
-                          onClick={() => handleDownloadFile(file)}
-                          disabled={isResolving}
-                          className="flex items-center gap-1 text-[#8b5cf6] hover:text-[#7c3aed] font-bold transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                          {isResolving ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Download className="h-3 w-3" />
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => handleDownloadFile(file)}
+                            disabled={isResolving || deletingFileId === file.id}
+                            className="flex items-center gap-1 text-[#8b5cf6] hover:text-[#7c3aed] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            {isResolving ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Download className="h-3.5 w-3.5" />
+                            )}
+                            <span>{isResolving ? "Resolving..." : "Preview"}</span>
+                          </button>
+
+                          {/* Delete file action */}
+                          {(staff.role === "admin" || file.uploaded_by === staff.id) && (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <button
+                                  disabled={isResolving || deletingFileId === file.id}
+                                  className="flex items-center gap-1 text-zinc-500 hover:text-red-400 font-bold transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                  {deletingFileId === file.id ? (
+                                    <Loader2 className="h-3 w-3 animate-spin text-red-500" />
+                                  ) : (
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  )}
+                                  <span>Delete</span>
+                                </button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent className="bg-[#070b12] border border-[#151f33] text-zinc-100 rounded-2xl p-6 max-w-sm">
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle className="text-zinc-100 font-sans font-bold text-base flex items-center gap-2">
+                                    <AlertTriangle className="h-5 w-5 text-red-500" />
+                                    Delete Document Permanently?
+                                  </AlertDialogTitle>
+                                  <AlertDialogDescription className="text-zinc-400 text-xs leading-relaxed mt-2">
+                                    Are you sure you want to delete <span className="font-semibold text-zinc-200">"{file.file_name}"</span>? This will permanently remove the file from cloud storage and delete all clinical records associated with it. This action cannot be undone.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter className="mt-4 gap-2">
+                                  <AlertDialogCancel className="bg-[#121c30] border border-[#151f33] text-zinc-400 hover:text-zinc-200 hover:bg-[#121c30]/80 rounded-xl px-4 py-2 text-xs">
+                                    Cancel
+                                  </AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => handleDeleteFile(file.id)}
+                                    className="bg-red-600 hover:bg-red-700 text-white rounded-xl px-4 py-2 text-xs font-bold border-0 animate-none"
+                                  >
+                                    Confirm Delete
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                           )}
-                          <span>{isResolving ? "Resolving..." : "Preview"}</span>
-                        </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -452,15 +548,18 @@ export function PatientProfileClient({ patient, staff }: PatientProfileClientPro
 
 interface VisitCardProps {
   visit: any;
+  patientId: string;
   staff: DbStaff;
   onPrint: (visit: any) => void;
   isFirst: boolean;
+  onDelete: (visitId: string) => void;
+  isDeleting: boolean;
 }
 
 /**
  * Clean isolated sub-component mapping single visit cards on the chronological history flow.
  */
-function VisitCard({ visit, staff, onPrint, isFirst }: VisitCardProps) {
+function VisitCard({ visit, patientId, staff, onPrint, isFirst, onDelete, isDeleting }: VisitCardProps) {
   const [activeTab, setActiveTab] = useState<"ear" | "nose" | "throat" | "other">("ear");
 
   const hasRx = visit.prescriptions && visit.prescriptions.length > 0 && visit.prescriptions[0]?.prescription_items?.length > 0;
@@ -487,8 +586,8 @@ function VisitCard({ visit, staff, onPrint, isFirst }: VisitCardProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-zinc-400">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span className="text-xs text-zinc-400 mr-1">
             Attending: <span className="font-semibold text-zinc-200">{visit.doctor?.full_name || "Doctor"}</span>
           </span>
 
@@ -501,6 +600,57 @@ function VisitCard({ visit, staff, onPrint, isFirst }: VisitCardProps) {
               <Printer className="h-3.5 w-3.5" />
               <span>Print Rx</span>
             </button>
+          )}
+
+          {/* Edit/Delete Consultation Actions (Admins & Doctors only) */}
+          {(staff.role === "admin" || staff.role === "doctor") && (
+            <>
+              <Link
+                href={`/patients/${patientId}/visit/${visit.id}/edit`}
+                className="flex items-center gap-1 bg-[#121c30] border border-[#151f33] hover:border-[#8b5cf6]/40 hover:text-zinc-100 text-zinc-400 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer"
+              >
+                <Edit className="h-3 w-3 text-[#8b5cf6]" />
+                <span>Edit</span>
+              </Link>
+
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <button
+                    disabled={isDeleting}
+                    className="flex items-center gap-1 bg-[#121c30] border border-[#151f33] hover:border-red-500/40 hover:text-red-400 text-zinc-400 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer disabled:opacity-50"
+                  >
+                    {isDeleting ? (
+                      <Loader2 className="h-3 w-3 animate-spin text-red-500" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                    )}
+                    <span>Delete</span>
+                  </button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="bg-[#070b12] border border-[#151f33] text-zinc-100 rounded-2xl p-6 max-w-sm">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="text-zinc-100 font-sans font-bold text-base flex items-center gap-2">
+                      <AlertTriangle className="h-5 w-5 text-red-500" />
+                      Delete Visit Consultation?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className="text-zinc-400 text-xs leading-relaxed mt-2">
+                      Are you sure you want to delete this consultation recorded on <span className="font-semibold text-zinc-200">{new Date(visit.visit_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>? This will permanently delete the encounter findings, prescriptions, and all medicine items. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter className="mt-4 gap-2">
+                    <AlertDialogCancel className="bg-[#121c30] border border-[#151f33] text-zinc-400 hover:text-zinc-200 hover:bg-[#121c30]/80 rounded-xl px-4 py-2 text-xs">
+                      Cancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => onDelete(visit.id)}
+                      className="bg-red-600 hover:bg-red-700 text-white rounded-xl px-4 py-2 text-xs font-bold border-0 animate-none"
+                    >
+                      Confirm Delete
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
           )}
         </div>
       </div>

@@ -1,0 +1,548 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { 
+  User, 
+  Activity, 
+  ShieldAlert, 
+  Loader2, 
+  CheckCircle,
+  Plus,
+  Trash2,
+  AlertTriangle,
+  HeartPulse,
+  Info,
+  Calendar
+} from "lucide-react";
+import { updateVisit } from "@/actions/patients";
+import { visitInsertSchema } from "@/lib/validators";
+import { DbStaff } from "@/lib/auth";
+import { toast } from "sonner";
+
+interface MedicineItem {
+  drugName: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions: string;
+}
+
+interface EditVisitFormProps {
+  patient: any;
+  visit: any;
+  staff: DbStaff;
+}
+
+export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
+  const router = useRouter();
+  
+  // 1. Prepopulate State with existing visit data
+  const [formData, setFormData] = useState({
+    chiefComplaint: visit.chief_complaint || "",
+    earFindings: visit.ear_findings || "",
+    noseFindings: visit.nose_findings || "",
+    throatFindings: visit.throat_findings || "",
+    otherFindings: visit.other_findings || "",
+    diagnosis: visit.diagnosis || "",
+    procedureDone: visit.procedure_done || "",
+    advice: visit.advice || "",
+    followUpDate: visit.follow_up_date || "",
+    prescriptionNotes: visit.prescriptions?.[0]?.notes || "",
+  });
+
+  const initialMedicines: MedicineItem[] = visit.prescriptions?.[0]?.prescription_items?.map((item: any) => ({
+    drugName: item.drug_name || "",
+    dosage: item.dosage || "",
+    frequency: item.frequency || "",
+    duration: item.duration || "",
+    instructions: item.instructions || "",
+  })) || [];
+
+  const [medicines, setMedicines] = useState<MedicineItem[]>(initialMedicines);
+
+  // Form states
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Field change helpers
+  const handleChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors(prev => {
+        const copy = { ...prev };
+        delete copy[field];
+        return copy;
+      });
+    }
+  };
+
+  // Medicine list modification triggers
+  const handleAddMedicine = () => {
+    setMedicines(prev => [
+      ...prev,
+      { drugName: "", dosage: "", frequency: "", duration: "", instructions: "" }
+    ]);
+  };
+
+  const handleRemoveMedicine = (index: number) => {
+    setMedicines(prev => prev.filter((_, i) => i !== index));
+    // Clear dynamic validation error on row removal
+    if (errors[`medicines.${index}.drugName`]) {
+      setErrors(prev => {
+        const copy = { ...prev };
+        delete copy[`medicines.${index}.drugName`];
+        return copy;
+      });
+    }
+  };
+
+  const handleMedicineChange = (index: number, field: keyof MedicineItem, value: string) => {
+    setMedicines(prev => {
+      const copy = [...prev];
+      copy[index] = { ...copy[index], [field]: value };
+      return copy;
+    });
+
+    if (field === "drugName" && errors[`medicines.${index}.drugName`]) {
+      setErrors(prev => {
+        const copy = { ...prev };
+        delete copy[`medicines.${index}.drugName`];
+        return copy;
+      });
+    }
+  };
+
+  // 2. Submit Handler utilizing Server Action
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setErrors({});
+
+    const payload = {
+      ...formData,
+      chiefComplaint: formData.chiefComplaint || null,
+      earFindings: formData.earFindings || null,
+      noseFindings: formData.noseFindings || null,
+      throatFindings: formData.throatFindings || null,
+      otherFindings: formData.otherFindings || null,
+      diagnosis: formData.diagnosis || null,
+      procedureDone: formData.procedureDone || null,
+      advice: formData.advice || null,
+      followUpDate: formData.followUpDate || null,
+      prescriptionNotes: formData.prescriptionNotes || null,
+      medicines: medicines.map(med => ({
+        drugName: med.drugName,
+        dosage: med.dosage || null,
+        frequency: med.frequency || null,
+        duration: med.duration || null,
+        instructions: med.instructions || null
+      }))
+    };
+
+    // Client-side schema verification via Zod
+    const validated = visitInsertSchema.safeParse(payload);
+    if (!validated.success) {
+      const fieldErrors: Record<string, string> = {};
+      validated.error.issues.forEach(issue => {
+        const path = issue.path.join(".");
+        fieldErrors[path] = issue.message;
+      });
+      setErrors(fieldErrors);
+      setErrorMessage("Please correct the validation errors in the fields.");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const result = await updateVisit(visit.id, payload);
+      if (result.success) {
+        toast.success("Clinical visit updated successfully!");
+        router.push(`/patients/${patient.id}`);
+        router.refresh();
+      } else {
+        setErrorMessage(result.error ?? "Failed to update clinical encounter.");
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message ?? "An unexpected network error occurred.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const hasAllergies = patient.allergies && patient.allergies.trim().length > 0;
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      
+      {/* Patient Demographic Context Header */}
+      <div className="bg-[#070b12] border border-[#151f33] rounded-2xl p-6 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(139,92,246,0.04),rgba(255,255,255,0))] pointer-events-none"></div>
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-[rgba(139,92,246,0.08)] border border-[rgba(139,92,246,0.15)] flex items-center justify-center text-[#8b5cf6] flex-shrink-0">
+              <User className="h-5.5 w-5.5" />
+            </div>
+            <div>
+              <h4 className="text-base font-extrabold text-zinc-100">{patient.full_name}</h4>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                {patient.age_years !== null ? `${patient.age_years} Years` : "Age N/A"} · {patient.sex?.toUpperCase()}
+                {patient.phone ? ` · ${patient.phone}` : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider font-mono">Registry ID:</span>
+            <span className="font-mono text-xs font-bold text-violet-400 bg-violet-950/30 border border-violet-500/20 px-3 py-1 rounded-full">
+              {patient.registration_no || "N/A"}
+            </span>
+          </div>
+        </div>
+
+        {/* Pulsing Critical Allergies Alert Banner */}
+        {hasAllergies && (
+          <div className="bg-amber-950/30 border border-amber-500/20 text-amber-400 p-4 rounded-xl text-xs font-bold flex items-center gap-3 mt-4 animate-pulse">
+            <AlertTriangle className="h-5 w-5 text-amber-500 flex-shrink-0" />
+            <div>
+              <span className="text-[10px] uppercase font-mono text-amber-500 block mb-0.5">CRITICAL CLINICAL ALERT - KNOWN ALLERGIES</span>
+              <span className="text-zinc-200 text-sm font-bold">{patient.allergies}</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Universal error banner */}
+      {errorMessage && (
+        <div className="bg-red-950/30 border border-red-500/20 text-red-400 p-4 rounded-xl text-xs font-bold flex items-center gap-3">
+          <ShieldAlert className="h-5 w-5 text-red-500 flex-shrink-0 animate-bounce" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {/* Grid segments */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        
+        {/* LEFT COLUMN: Clinical Examination and Notes */}
+        <div className="bg-[#070b12] border border-[#151f33] rounded-2xl p-6 space-y-5">
+          <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-widest font-mono border-b border-[#151f33] pb-2.5 flex items-center gap-2">
+            <Activity className="h-4 w-4 text-[#8b5cf6]" />
+            <span>Clinical Observations</span>
+          </h3>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                Chief Complaint
+              </label>
+              <textarea
+                value={formData.chiefComplaint}
+                onChange={(e) => handleChange("chiefComplaint", e.target.value)}
+                placeholder="Describe patient's presenting symptoms or reasons for visit..."
+                rows={2}
+                className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                  Ear Findings (Otoscopy)
+                </label>
+                <textarea
+                  value={formData.earFindings}
+                  onChange={(e) => handleChange("earFindings", e.target.value)}
+                  placeholder="Ear canal, tympanic membrane observations..."
+                  rows={3}
+                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                  Nose Findings (Rhinoscopy)
+                </label>
+                <textarea
+                  value={formData.noseFindings}
+                  onChange={(e) => handleChange("noseFindings", e.target.value)}
+                  placeholder="Nasal septum, turbinate mucosa observations..."
+                  rows={3}
+                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                  Throat Findings (Laryngoscopy)
+                </label>
+                <textarea
+                  value={formData.throatFindings}
+                  onChange={(e) => handleChange("throatFindings", e.target.value)}
+                  placeholder="Oral cavity, tonsil, posterior pharyngeal wall..."
+                  rows={3}
+                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                  Other / Neck Observations
+                </label>
+                <textarea
+                  value={formData.otherFindings}
+                  onChange={(e) => handleChange("otherFindings", e.target.value)}
+                  placeholder="Lymph nodes, general physical parameters..."
+                  rows={3}
+                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-[#151f33]/60 pt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                  Clinical Diagnosis
+                </label>
+                <input
+                  type="text"
+                  value={formData.diagnosis}
+                  onChange={(e) => handleChange("diagnosis", e.target.value)}
+                  placeholder="e.g. Acute Otitis Media (AOM), DNS..."
+                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                    Procedure Done
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.procedureDone}
+                    onChange={(e) => handleChange("procedureDone", e.target.value)}
+                    placeholder="e.g. Ear syringing, suction..."
+                    className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                    Follow-Up Date
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                      <Calendar className="h-4 w-4 text-zinc-500" />
+                    </div>
+                    <input
+                      type="date"
+                      value={formData.followUpDate}
+                      onChange={(e) => handleChange("followUpDate", e.target.value)}
+                      className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 rounded-xl px-4 py-2.5 pl-10 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a] [color-scheme:dark]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                  Special Advice / Instructions
+                </label>
+                <textarea
+                  value={formData.advice}
+                  onChange={(e) => handleChange("advice", e.target.value)}
+                  placeholder="Rest instructions, dietary guidance, precautions..."
+                  rows={2}
+                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Prescription medicines dynamic builder */}
+        <div className="bg-[#070b12] border border-[#151f33] rounded-2xl p-6 space-y-5">
+          <div className="flex items-center justify-between border-b border-[#151f33] pb-2.5">
+            <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-widest font-mono flex items-center gap-2">
+              <HeartPulse className="h-4 w-4 text-[#8b5cf6]" />
+              <span>Rx (Medication Prescriptions)</span>
+            </h3>
+            
+            <button
+              type="button"
+              onClick={handleAddMedicine}
+              className="flex items-center gap-1 bg-[rgba(139,92,246,0.08)] border border-[rgba(139,92,246,0.15)] hover:bg-[rgba(139,92,246,0.15)] text-[#8b5cf6] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Drug</span>
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            
+            {/* Dynamic medicine rows list */}
+            {medicines.length === 0 ? (
+              <div className="bg-[#0b1220]/20 border border-[#151f33]/40 rounded-xl p-8 text-center text-xs text-zinc-500 italic">
+                No medications added yet. Click "Add Drug" to prescribe.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {medicines.map((med, index) => {
+                  const hasDrugError = errors[`medicines.${index}.drugName`];
+
+                  return (
+                    <div 
+                      key={index} 
+                      className="bg-[#0b1220]/30 border border-[#151f33] rounded-xl p-4 space-y-3 relative group"
+                    >
+                      {/* Delete button */}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveMedicine(index)}
+                        className="absolute top-3.5 right-3.5 text-zinc-500 hover:text-red-400 transition-colors p-1 cursor-pointer"
+                        title="Delete Medicine"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+
+                      <span className="text-[10px] font-bold text-[#8b5cf6] font-mono uppercase block">
+                        Drug Row #{index + 1}
+                      </span>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="block text-[10px] font-bold text-zinc-500 mb-1 font-sans">
+                            Drug Name <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={med.drugName}
+                            onChange={(e) => handleMedicineChange(index, "drugName", e.target.value)}
+                            placeholder="e.g. Paracetamol, Amoxicillin..."
+                            className={`w-full bg-[#0b1220] border ${hasDrugError ? "border-red-500/40 focus:border-red-500" : "border-[#151f33] focus:border-[#8b5cf6]"} text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors`}
+                          />
+                          {hasDrugError && (
+                            <p className="text-[10px] text-red-400 font-semibold mt-1">{hasDrugError}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold text-zinc-500 mb-1 font-sans">
+                            Dosage
+                          </label>
+                          <input
+                            type="text"
+                            value={med.dosage}
+                            onChange={(e) => handleMedicineChange(index, "dosage", e.target.value)}
+                            placeholder="e.g. 500 mg, 5 ml..."
+                            className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold text-zinc-500 mb-1 font-sans">
+                            Frequency
+                          </label>
+                          <input
+                            type="text"
+                            value={med.frequency}
+                            onChange={(e) => handleMedicineChange(index, "frequency", e.target.value)}
+                            placeholder="e.g. 1-0-1, Once daily..."
+                            className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold text-zinc-500 mb-1 font-sans">
+                            Duration
+                          </label>
+                          <input
+                            type="text"
+                            value={med.duration}
+                            onChange={(e) => handleMedicineChange(index, "duration", e.target.value)}
+                            placeholder="e.g. 5 days, 2 weeks..."
+                            className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold text-zinc-500 mb-1 font-sans">
+                            Instructions
+                          </label>
+                          <input
+                            type="text"
+                            value={med.instructions}
+                            onChange={(e) => handleMedicineChange(index, "instructions", e.target.value)}
+                            placeholder="e.g. After food, chewable..."
+                            className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="border-t border-[#151f33]/60 pt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                  Prescription Notes
+                </label>
+                <textarea
+                  value={formData.prescriptionNotes}
+                  onChange={(e) => handleChange("prescriptionNotes", e.target.value)}
+                  placeholder="General notes on prescriptions, pharmacy instructions, or follow-ups..."
+                  rows={3}
+                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                />
+              </div>
+
+              {/* Informative info banner for drug safety */}
+              <div className="bg-[#121c30]/20 border border-[#151f33] text-zinc-400 p-3.5 rounded-xl text-[11px] flex items-center gap-2">
+                <Info className="h-4 w-4 text-zinc-500 flex-shrink-0" />
+                <span>
+                  Please double-check patient allergies before writing prescriptions. Added items will generate print-ready prescription logs automatically.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Submission & Cancel triggers */}
+      <div className="flex flex-col sm:flex-row gap-4 items-center">
+        <button
+          type="button"
+          onClick={() => router.push(`/patients/${patient.id}`)}
+          className="w-full sm:w-auto bg-[#121c30] hover:bg-[#152542] border border-[#151f33] text-zinc-300 py-3.5 px-8 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 cursor-pointer text-center"
+        >
+          Cancel & Exit
+        </button>
+        
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="flex-1 w-full bg-[#8b5cf6] enabled:hover:bg-[#7c3aed] text-white py-3.5 px-6 rounded-xl font-bold text-sm tracking-wide shadow-[0_0_15px_rgba(139,92,246,0.15)] enabled:hover:shadow-[0_0_20px_rgba(139,92,246,0.35)] disabled:opacity-50 disabled:cursor-not-allowed enabled:cursor-pointer transition-all duration-300 flex items-center justify-center gap-2"
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin text-white" />
+              <span>Updating Clinical Visit & Prescription...</span>
+            </>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <CheckCircle className="h-4.5 w-4.5 text-white" />
+              <span>Update Clinical Visit</span>
+            </div>
+          )}
+        </button>
+      </div>
+
+    </form>
+  );
+}
