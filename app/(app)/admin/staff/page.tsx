@@ -1,7 +1,6 @@
 import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { StaffTable } from "./staff-table";
-import { InviteModal } from "./invite-modal";
 import { Users, ShieldAlert, Activity, UserCheck } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
 
@@ -121,10 +120,9 @@ export default async function AdminStaffPage() {
               Manage Access Permissions
             </h1>
             <p className="text-sm text-zinc-400 mt-1 max-w-xl">
-              Invite clinic employees to create accounts, assign roles, and revoke application database authorization states dynamically.
+              Manage clinic employee roles, assign permissions, and revoke application database authorization states dynamically.
             </p>
           </div>
-          <InviteModal />
         </div>
 
         {/* Donezo KPI Grid */}

@@ -6,8 +6,8 @@ import { createClerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-const inviteSchema = z.object({
-  email: z.string().email("Invalid email address"),
+const roleSchema = z.object({
+  staffId: z.string().uuid("Invalid staff ID"),
   role: z.enum(["admin", "doctor", "receptionist"]),
 });
 
@@ -23,16 +23,16 @@ interface ActionResponse {
 }
 
 /**
- * Invites a new clinic staff member by email and assigns their Clerk role metadata.
+ * Updates a staff member's role (admin, doctor, or receptionist) in Clerk and Supabase.
  */
-export async function inviteStaffUser(
-  rawEmail: string,
+export async function updateStaffRole(
+  rawStaffId: string,
   rawRole: "admin" | "doctor" | "receptionist"
 ): Promise<ActionResponse> {
   try {
     const admin = await requireRole(["admin"]);
 
-    const validated = inviteSchema.safeParse({ email: rawEmail, role: rawRole });
+    const validated = roleSchema.safeParse({ staffId: rawStaffId, role: rawRole });
     if (!validated.success) {
       return { 
         success: false, 
@@ -40,34 +40,85 @@ export async function inviteStaffUser(
       };
     }
 
-    const { email, role } = validated.data;
+    const { staffId, role } = validated.data;
+
+    // Prevent admin from changing their own role to avoid self-lockout
+    if (staffId === admin.id) {
+      return { success: false, error: "You cannot modify your own administrative role" };
+    }
+
+    const adminClient = createAdminClient();
+
+    // Retrieve target staff's Clerk user ID and current role
+    const { data: targetStaff, error: fetchError } = await adminClient
+      .from("staff")
+      .select("*")
+      .eq("id", staffId)
+      .single();
+
+    if (fetchError || !targetStaff) {
+      return { success: false, error: `Staff member not found: ${fetchError?.message || "Invalid ID"}` };
+    }
+
+    if (targetStaff.role === role) {
+      return { success: true };
+    }
 
     // Initialize Clerk Backend SDK client
     const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
 
-    // Send invitation with publicMetadata role configured
-    const invitation = await clerk.invitations.createInvitation({
-      emailAddress: email,
+    // Update role metadata in Clerk
+    await clerk.users.updateUser(targetStaff.clerk_user_id, {
       publicMetadata: { role },
-      ignoreExisting: true,
     });
 
-    // Write audit log entry via Supabase service role
-    const adminClient = createAdminClient();
-    await adminClient.from("audit_log").insert({
-      actor_clerk_id: admin.clerk_user_id,
-      actor_staff_id: admin.id,
-      action: "staff.invite",
-      entity_type: "staff_invitation",
-      metadata: { invited_email: email, assigned_role: role, invitation_id: invitation.id },
-    });
+    try {
+      // Update role column in Postgres
+      const { error: dbError } = await adminClient
+        .from("staff")
+        .update({ role })
+        .eq("id", staffId);
 
-    revalidatePath("/admin/staff");
-    return { success: true, data: invitation };
+      if (dbError) {
+        throw new Error(dbError.message);
+      }
+
+      // Write role change event to the audit log
+      await adminClient.from("audit_log").insert({
+        actor_clerk_id: admin.clerk_user_id,
+        actor_staff_id: admin.id,
+        action: "staff.role_update",
+        entity_type: "staff",
+        entity_id: staffId,
+        metadata: { 
+          target_name: targetStaff.full_name, 
+          target_email: targetStaff.email,
+          old_role: targetStaff.role,
+          new_role: role,
+          target_clerk_id: targetStaff.clerk_user_id
+        },
+      });
+
+      revalidatePath("/admin/staff");
+      return { success: true };
+    } catch (dbException: any) {
+      console.error("Database role update failed, rolling back Clerk publicMetadata:", dbException.message);
+      
+      // Rollback Clerk metadata to prevent unsynced state
+      try {
+        await clerk.users.updateUser(targetStaff.clerk_user_id, {
+          publicMetadata: { role: targetStaff.role },
+        });
+      } catch (rollbackError: any) {
+        console.error("Failed to rollback Clerk user role update:", rollbackError.message);
+      }
+
+      return { success: false, error: `Database save failed: ${dbException.message}` };
+    }
   } catch (error: any) {
     return { 
       success: false, 
-      error: error?.message || "Internal server error during staff invitation" 
+      error: error?.message || "Internal server error during role update" 
     };
   }
 }

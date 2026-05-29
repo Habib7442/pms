@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toggleStaffStatus } from "@/actions/admin";
+import { toggleStaffStatus, updateStaffRole } from "@/actions/admin";
 import { ShieldCheck, UserX, UserCheck, Loader2 } from "lucide-react";
 import { DbStaff } from "@/lib/auth";
 
@@ -13,7 +13,30 @@ interface StaffTableProps {
 export function StaffTable({ initialStaff, currentAdminId }: StaffTableProps) {
   const [staffList, setStaffList] = useState<DbStaff[]>(initialStaff);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const handleRoleChange = async (staffId: string, newRole: "admin" | "doctor" | "receptionist") => {
+    setUpdatingRoleId(staffId);
+    setError(null);
+
+    try {
+      const res = await updateStaffRole(staffId, newRole);
+      
+      if (!res.success) {
+        setError(res.error || "Failed to update staff role.");
+      } else {
+        // Update local state
+        setStaffList((prev) =>
+          prev.map((s) => (s.id === staffId ? { ...s, role: newRole } : s))
+        );
+      }
+    } catch (err: any) {
+      setError(err?.message || "An unexpected error occurred.");
+    } finally {
+      setUpdatingRoleId(null);
+    }
+  };
 
   const handleToggleStatus = async (staffId: string, currentStatus: boolean) => {
     setTogglingId(staffId);
@@ -64,6 +87,52 @@ export function StaffTable({ initialStaff, currentAdminId }: StaffTableProps) {
     }
   };
 
+  const renderRoleSelector = (staff: DbStaff, isSelf: boolean, isCurrentlyUpdating: boolean) => {
+    if (isSelf) {
+      return getRoleBadge(staff.role);
+    }
+
+    const getSelectClass = (role: string) => {
+      const base = "text-xs font-bold font-sans rounded-xl px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#8b5cf6]/40 cursor-pointer disabled:opacity-50 transition-all border appearance-none pr-8 relative bg-no-repeat bg-[right_0.75rem_center] bg-[length:0.75em_0.75em] ";
+      switch (role) {
+        case "admin":
+          return base + "bg-violet-950/20 border-violet-500/20 text-violet-400";
+        case "doctor":
+          return base + "bg-emerald-950/20 border-emerald-500/20 text-emerald-400";
+        case "receptionist":
+        default:
+          return base + "bg-blue-950/20 border-blue-500/20 text-blue-400";
+      }
+    };
+
+    const arrowSvg = `data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%23a1a1aa' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E`;
+
+    return (
+      <div className="relative inline-flex items-center gap-2">
+        <select
+          value={staff.role}
+          onChange={(e) => handleRoleChange(staff.id, e.target.value as any)}
+          disabled={isCurrentlyUpdating || togglingId === staff.id}
+          style={{ backgroundImage: `url("${arrowSvg}")` }}
+          className={getSelectClass(staff.role)}
+        >
+          <option value="receptionist" className="bg-[#070b12] text-blue-400 font-bold font-sans">
+            Receptionist
+          </option>
+          <option value="doctor" className="bg-[#070b12] text-emerald-400 font-bold font-sans">
+            Doctor
+          </option>
+          <option value="admin" className="bg-[#070b12] text-violet-400 font-bold font-sans">
+            Admin
+          </option>
+        </select>
+        {isCurrentlyUpdating && (
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#8b5cf6] absolute right-[-24px]" />
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="bg-[#070b12] rounded-2xl border border-[#151f33] overflow-hidden shadow-2xl">
       {error && (
@@ -109,7 +178,7 @@ export function StaffTable({ initialStaff, currentAdminId }: StaffTableProps) {
 
                   {/* Role */}
                   <td className="p-5">
-                    {getRoleBadge(staff.role)}
+                    {renderRoleSelector(staff, isSelf, updatingRoleId === staff.id)}
                   </td>
 
                   {/* Status */}

@@ -28,27 +28,30 @@ export function PatientsSearchClient({ initialPatients, staff }: PatientsSearchC
   const [patients, setPatients] = useState<PatientSearchResult[]>(initialPatients);
   const [isSearching, setIsSearching] = useState(false);
 
-  // Trigger fuzzy trigram search with a 250ms input debounce
+  // Trigger fuzzy trigram search with an optimized 500ms input debounce and instant clear reset
   useEffect(() => {
+    const trimmed = query.trim();
+    
+    if (trimmed.length < 2) {
+      setIsSearching(false);
+      setPatients(initialPatients);
+      return;
+    }
+
+    setIsSearching(true);
+
     const delayDebounce = setTimeout(async () => {
-      const trimmed = query.trim();
-      if (trimmed.length >= 2) {
-        setIsSearching(true);
-        try {
-          const result = await searchPatients(trimmed);
-          if (result.success && result.data) {
-            setPatients(result.data);
-          }
-        } catch (err) {
-          console.error("Fuzzy search request failed:", err);
-        } finally {
-          setIsSearching(false);
+      try {
+        const result = await searchPatients(trimmed);
+        if (result.success && result.data) {
+          setPatients(result.data);
         }
-      } else {
-        // Reset to initial recent active patients when input is cleared or too short
-        setPatients(initialPatients);
+      } catch (err) {
+        console.error("Fuzzy search request failed:", err);
+      } finally {
+        setIsSearching(false);
       }
-    }, 250);
+    }, 500);
 
     return () => clearTimeout(delayDebounce);
   }, [query, initialPatients]);
