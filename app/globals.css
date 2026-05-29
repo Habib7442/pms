@@ -49,38 +49,38 @@
 }
 
 :root {
-  --background: oklch(0.985 0.002 240); /* Slate 50 - extremely clean backdrop */
-  --foreground: oklch(0.129 0.013 252); /* Slate 900 - dark charcoal text */
-  --card: oklch(1 0 0); /* Pure white cards */
-  --card-foreground: oklch(0.129 0.013 252);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.013 252);
-  --primary: oklch(0.378 0.117 174.6); /* Deep clinical emerald green (#0d766e) */
+  --background: oklch(0.09 0.015 240); /* Deep midnight black/gray (Slate 950) */
+  --foreground: oklch(0.985 0.002 240); /* Crisp white text */
+  --card: oklch(0.12 0.02 240); /* Layered rich midnight panels */
+  --card-foreground: oklch(0.985 0.002 240);
+  --popover: oklch(0.12 0.02 240);
+  --popover-foreground: oklch(0.985 0.002 240);
+  --primary: oklch(0.55 0.22 280); /* Vibrant glowing clinical violet purple (#8b5cf6) */
   --primary-foreground: oklch(0.985 0.002 240);
-  --secondary: oklch(0.963 0.004 240); /* Slate 100 (#f1f5f9) */
-  --secondary-foreground: oklch(0.129 0.013 252);
-  --muted: oklch(0.963 0.004 240);
-  --muted-foreground: oklch(0.556 0.014 252); /* Slate 500 (#64748b) */
-  --accent: oklch(0.963 0.004 240);
-  --accent-foreground: oklch(0.129 0.013 252);
+  --secondary: oklch(0.16 0.02 240); /* Slate 800 (#1e293b) */
+  --secondary-foreground: oklch(0.985 0.002 240);
+  --muted: oklch(0.16 0.02 240);
+  --muted-foreground: oklch(0.65 0.02 240); /* Slate 400 */
+  --accent: oklch(0.16 0.02 240);
+  --accent-foreground: oklch(0.985 0.002 240);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.006 240); /* Slate 200 (#e2e8f0) - thin clean borders */
-  --input: oklch(0.922 0.006 240);
-  --ring: oklch(0.378 0.117 174.6);
-  --chart-1: oklch(0.378 0.117 174.6);
+  --border: oklch(0.18 0.02 240); /* Thin clean slate-700 / midnight-blue border (#1e293b) */
+  --input: oklch(0.18 0.02 240);
+  --ring: oklch(0.55 0.22 280);
+  --chart-1: oklch(0.55 0.22 280);
   --chart-2: oklch(0.56 0.021 213.5);
   --chart-3: oklch(0.45 0.017 213.2);
   --chart-4: oklch(0.378 0.015 216);
   --chart-5: oklch(0.275 0.011 216.9);
   --radius: 0.75rem; /* Clean rounded-xl cards */
-  --sidebar: oklch(1 0 0); /* Pure white sidebar */
-  --sidebar-foreground: oklch(0.129 0.013 252);
-  --sidebar-primary: oklch(0.378 0.117 174.6);
+  --sidebar: oklch(0.09 0.015 240); /* Match deep midnight background */
+  --sidebar-foreground: oklch(0.985 0.002 240);
+  --sidebar-primary: oklch(0.55 0.22 280);
   --sidebar-primary-foreground: oklch(0.985 0.002 240);
-  --sidebar-accent: oklch(0.963 0.004 240);
-  --sidebar-accent-foreground: oklch(0.129 0.013 252);
-  --sidebar-border: oklch(0.922 0.006 240);
-  --sidebar-ring: oklch(0.378 0.117 174.6);
+  --sidebar-accent: oklch(0.12 0.02 240);
+  --sidebar-accent-foreground: oklch(0.985 0.002 240);
+  --sidebar-border: oklch(0.18 0.02 240);
+  --sidebar-ring: oklch(0.55 0.22 280);
 }
 
 .dark {
@@ -127,4 +127,32 @@
   html {
     @apply font-sans;
   }
+  /* Base styles */
+}
+
+/* Premium Midnight Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #04060a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #151f33;
+  border-radius: 9999px;
+  border: 2px solid #04060a;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8b5cf6;
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.4);
+}
+
+/* Firefox standard scrollbar styles */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #151f33 #04060a;
 }

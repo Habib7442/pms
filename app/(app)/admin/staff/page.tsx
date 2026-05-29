@@ -20,10 +20,10 @@ export default async function AdminStaffPage() {
 
   if (error || !staffList) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-center p-6 bg-white border border-[#e2e8f0] rounded-2xl m-8">
+      <div className="flex flex-col items-center justify-center min-h-[400px] text-center p-6 bg-[#070b12] border border-[#151f33] rounded-2xl m-8">
         <ShieldAlert className="h-10 w-10 text-red-500 mb-2" />
-        <h4 className="font-bold text-slate-800 text-lg">Failed to load Staff Directory</h4>
-        <p className="text-slate-500 text-xs mt-1 max-w-sm">
+        <h4 className="font-bold text-zinc-100 text-lg">Failed to load Staff Directory</h4>
+        <p className="text-zinc-500 text-xs mt-1 max-w-sm">
           {error?.message || "There was an unexpected error retrieving database entries."}
         </p>
       </div>
@@ -43,9 +43,9 @@ export default async function AdminStaffPage() {
       value: totalStaff.toString(),
       icon: Users,
       change: "Mirrored from Clerk registry",
-      color: "bg-[#0d766e] text-white border-[rgba(13,118,110,0.15)]", // clinical emerald
+      color: "bg-gradient-to-br from-[#8b5cf6] to-[#6d28d9] text-white border-[rgba(139,92,246,0.15)] shadow-[0_0_20px_rgba(139,92,246,0.15)]", // Solid Violet Purple
       textColor: "text-white",
-      mutedText: "text-teal-100",
+      mutedText: "text-violet-100",
     },
     {
       id: "doctors",
@@ -53,9 +53,9 @@ export default async function AdminStaffPage() {
       value: activeDoctors.toString(),
       icon: Activity,
       change: "Dr. Consultant & Dr. Owner",
-      color: "bg-white text-slate-800 border-[#e2e8f0]",
-      textColor: "text-slate-800",
-      mutedText: "text-slate-500",
+      color: "bg-[#070b12] text-zinc-100 border-[#151f33]",
+      textColor: "text-zinc-100",
+      mutedText: "text-zinc-400",
     },
     {
       id: "receptionists",
@@ -63,9 +63,9 @@ export default async function AdminStaffPage() {
       value: activeReceptionists.toString(),
       icon: UserCheck,
       change: "Front desk personnel",
-      color: "bg-white text-slate-800 border-[#e2e8f0]",
-      textColor: "text-slate-800",
-      mutedText: "text-slate-500",
+      color: "bg-[#070b12] text-zinc-100 border-[#151f33]",
+      textColor: "text-zinc-100",
+      mutedText: "text-zinc-400",
     },
     {
       id: "suspended",
@@ -73,39 +73,41 @@ export default async function AdminStaffPage() {
       value: suspendedStaff.toString(),
       icon: ShieldAlert,
       change: "Blocked from accessing system",
-      color: "bg-white text-slate-800 border-[#e2e8f0]",
-      textColor: "text-slate-800",
-      mutedText: "text-slate-500",
+      color: "bg-[#070b12] text-zinc-100 border-[#151f33]",
+      textColor: "text-zinc-100",
+      mutedText: "text-zinc-400",
     },
   ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#f8fafc] text-slate-800">
+    <div className="flex flex-col min-h-screen bg-[#04060a] text-zinc-100">
       {/* Top Header Panel */}
-      <header className="flex h-16 items-center justify-between px-8 border-b border-[#e2e8f0] bg-white sticky top-0 z-50">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold tracking-tight text-slate-800 font-sans">
-            Staff Directory
-          </h2>
-          <span className="text-xs text-slate-400 font-medium px-2 py-0.5 rounded-full bg-slate-100 font-mono">
-            ADMIN PANEL
-          </span>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col text-right hidden sm:flex">
-            <span className="text-xs font-bold text-slate-700">{admin.full_name}</span>
-            <span className="text-[10px] text-[#0d766e] uppercase tracking-wider font-mono font-bold">
-              {admin.role}
+      <header className="h-20 border-b border-[#151f33] bg-[#070b12] sticky top-0 z-50 flex items-center">
+        <div className="max-w-7xl w-full mx-auto px-8 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <h2 className="text-xl font-bold tracking-tight text-zinc-100 font-sans">
+              Staff Directory
+            </h2>
+            <span className="text-xs text-violet-400 font-medium px-2 py-0.5 rounded-full bg-violet-950/30 border border-violet-500/20 font-mono">
+              ADMIN PANEL
             </span>
           </div>
-          <UserButton 
-            appearance={{
-              elements: {
-                userButtonAvatarBox: "h-9 w-9 border border-[#e2e8f0] hover:scale-102 transition-transform"
-              }
-            }} 
-          />
+
+          <div className="flex items-center gap-6">
+            <div className="flex flex-col text-right hidden sm:flex gap-1.5">
+              <span className="text-xs font-bold text-zinc-200">{admin.full_name}</span>
+              <span className="text-[10px] text-[#8b5cf6] uppercase tracking-wider font-mono font-bold">
+                {admin.role}
+              </span>
+            </div>
+            <UserButton 
+              appearance={{
+                elements: {
+                  userButtonAvatarBox: "h-9 w-9 border border-[#151f33] hover:scale-102 transition-transform"
+                }
+              }} 
+            />
+          </div>
         </div>
       </header>
 
@@ -115,10 +117,10 @@ export default async function AdminStaffPage() {
         {/* Actions bar */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-800">
-              Manage Access permissions
+            <h1 className="text-2xl font-extrabold tracking-tight text-zinc-100">
+              Manage Access Permissions
             </h1>
-            <p className="text-sm text-slate-500 mt-1 max-w-xl">
+            <p className="text-sm text-zinc-400 mt-1 max-w-xl">
               Invite clinic employees to create accounts, assign roles, and revoke application database authorization states dynamically.
             </p>
           </div>
@@ -143,7 +145,7 @@ export default async function AdminStaffPage() {
                     {stat.value}
                   </h3>
                   <div className="flex items-center gap-1.5 mt-2">
-                    <Icon className={`h-3.5 w-3.5 ${stat.id === "total" ? "text-teal-200" : "text-slate-400"}`} />
+                    <Icon className={`h-3.5 w-3.5 ${stat.id === "total" ? "text-violet-200" : "text-zinc-500"}`} />
                     <span className={`text-[11px] font-semibold ${stat.mutedText}`}>
                       {stat.change}
                     </span>

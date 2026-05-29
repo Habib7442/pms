@@ -49,7 +49,7 @@ export function InviteModal({ onSuccess }: InviteModalProps) {
       {/* Trigger Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0d766e] hover:bg-[#115e59] text-white text-sm font-bold tracking-wide transition-all shadow-[0_2px_4px_rgba(13,118,110,0.1)] cursor-pointer"
+        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-sm font-bold tracking-wide transition-all shadow-[0_0_15px_rgba(139,92,246,0.2)] cursor-pointer"
       >
         <UserPlus className="h-4 w-4" />
         <span>Invite Staff</span>
@@ -57,22 +57,22 @@ export function InviteModal({ onSuccess }: InviteModalProps) {
 
       {/* Modal Dialog Backdrop */}
       {isOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
           
           {/* Modal Card */}
-          <div className="bg-white rounded-2xl border border-[#e2e8f0] shadow-2xl w-full max-w-md overflow-hidden relative animate-in zoom-in-95 duration-200">
+          <div className="bg-[#070b12] rounded-2xl border border-[#151f33] shadow-2xl w-full max-w-md overflow-hidden relative animate-in zoom-in-95 duration-200">
             
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-[#e2e8f0]">
+            <div className="flex items-center justify-between p-6 border-b border-[#151f33]">
               <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-[rgba(13,118,110,0.06)] border border-[rgba(13,118,110,0.1)] flex items-center justify-center text-[#0d766e]">
+                <div className="h-8 w-8 rounded-lg bg-[rgba(139,92,246,0.08)] border border-[rgba(139,92,246,0.15)] flex items-center justify-center text-[#8b5cf6]">
                   <UserPlus className="h-4 w-4" />
                 </div>
-                <h3 className="font-bold text-slate-800 text-lg">Invite Staff Member</h3>
+                <h3 className="font-bold text-zinc-100 text-lg">Invite Staff Member</h3>
               </div>
               <button
                 onClick={() => setIsOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-50 transition-all cursor-pointer"
+                className="text-zinc-400 hover:text-zinc-200 p-1.5 rounded-lg hover:bg-[#121c30]/50 transition-all cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -83,21 +83,21 @@ export function InviteModal({ onSuccess }: InviteModalProps) {
               
               {/* Error Message */}
               {error && (
-                <div className="p-3 text-xs bg-red-50 border border-red-100 text-red-600 rounded-xl leading-relaxed">
+                <div className="p-3 text-xs bg-red-950/20 border border-red-500/20 text-red-400 rounded-xl leading-relaxed font-semibold">
                   {error}
                 </div>
               )}
 
               {/* Success Message */}
               {success && (
-                <div className="p-3 text-xs bg-teal-50 border border-teal-100 text-[#0d766e] rounded-xl font-semibold leading-relaxed">
+                <div className="p-3 text-xs bg-violet-950/20 border border-violet-500/20 text-violet-400 rounded-xl font-semibold leading-relaxed">
                   Invitation sent successfully! An email has been sent.
                 </div>
               )}
 
               {/* Email Field */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wide">
                   Email Address
                 </label>
                 <input
@@ -107,20 +107,20 @@ export function InviteModal({ onSuccess }: InviteModalProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={loading || success}
-                  className="w-full h-11 px-3.5 rounded-xl border border-[#e2e8f0] bg-slate-50 text-slate-800 placeholder-slate-400 text-sm focus:border-[#0d766e] focus:bg-white focus:outline-none transition-all disabled:opacity-50"
+                  className="w-full h-11 px-3.5 rounded-xl border border-[#151f33] bg-[#0b1220] text-zinc-100 placeholder-zinc-500 text-sm focus:border-[#8b5cf6] focus:bg-[#070b12] focus:outline-none transition-all disabled:opacity-50"
                 />
               </div>
 
               {/* Role Field */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wide">
                   Clinical Role
                 </label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as any)}
                   disabled={loading || success}
-                  className="w-full h-11 px-3.5 rounded-xl border border-[#e2e8f0] bg-slate-50 text-slate-800 text-sm focus:border-[#0d766e] focus:bg-white focus:outline-none transition-all disabled:opacity-50"
+                  className="w-full h-11 px-3.5 rounded-xl border border-[#151f33] bg-[#0b1220] text-zinc-100 text-sm focus:border-[#8b5cf6] focus:bg-[#070b12] focus:outline-none transition-all disabled:opacity-50 [&>option]:bg-[#070b12] [&>option]:text-zinc-100"
                 >
                   <option value="receptionist">Receptionist (Admin & Files access)</option>
                   <option value="doctor">Doctor (Full clinical & Prescription access)</option>
@@ -129,19 +129,19 @@ export function InviteModal({ onSuccess }: InviteModalProps) {
               </div>
 
               {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#e2e8f0] mt-6">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#151f33] mt-6">
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
                   disabled={loading || success}
-                  className="px-4 py-2.5 rounded-xl border border-[#e2e8f0] text-slate-600 hover:bg-slate-50 text-sm font-semibold transition-all cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2.5 rounded-xl border border-[#151f33] text-zinc-400 hover:bg-[#121c30]/50 text-sm font-semibold transition-all cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading || success}
-                  className="px-5 py-2.5 rounded-xl bg-[#0d766e] hover:bg-[#115e59] text-white text-sm font-bold tracking-wide transition-all shadow-[0_2px_4px_rgba(13,118,110,0.1)] flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-sm font-bold tracking-wide transition-all shadow-[0_0_15px_rgba(139,92,246,0.2)] flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   <span>{loading ? "Sending..." : "Send Invitation"}</span>

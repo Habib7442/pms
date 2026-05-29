@@ -24,12 +24,12 @@ export default async function AppLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-800 antialiased overflow-hidden">
+    <div className="flex min-h-screen bg-[#04060a] text-zinc-100 antialiased overflow-hidden">
       {/* Left Sidebar Menu */}
       <Sidebar activePath="dashboard" />
 
       {/* Right Content Panel */}
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto">
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#04060a]">
         {children}
       </div>
     </div>

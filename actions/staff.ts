@@ -25,7 +25,24 @@ export async function syncStaff(): Promise<SyncResult> {
 
     const email = user.emailAddresses[0]?.emailAddress ?? null;
     const fullName = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "Clinic Staff";
-    const role = (user.publicMetadata?.role as "admin" | "doctor" | "receptionist") || "receptionist";
+
+    const adminClient = createAdminClient();
+
+    // Query to find if the user exists, their active status, and their stored role
+    const { data: existingStaff } = await adminClient
+      .from("staff")
+      .select("is_active, role")
+      .eq("clerk_user_id", user.id)
+      .single();
+
+    // If account was explicitly deactivated by an admin, block synchronization
+    if (existingStaff && !existingStaff.is_active) {
+      return { success: false, error: "This staff account has been deactivated" };
+    }
+
+    // Dynamic role lookup: preserve DB role if already set, otherwise pull from Clerk metadata or default to receptionist
+    const dbRole = existingStaff?.role as "admin" | "doctor" | "receptionist" | undefined;
+    const role = dbRole || (user.publicMetadata?.role as "admin" | "doctor" | "receptionist") || "receptionist";
 
     // Validate the synchronized payload using Zod
     const validated = staffSyncSchema.safeParse({
@@ -40,20 +57,6 @@ export async function syncStaff(): Promise<SyncResult> {
         success: false, 
         error: `Validation failed: ${validated.error.issues.map((e) => e.message).join(", ")}` 
       };
-    }
-
-    const adminClient = createAdminClient();
-
-    // Query to find if the user exists and their active status
-    const { data: existingStaff } = await adminClient
-      .from("staff")
-      .select("is_active")
-      .eq("clerk_user_id", user.id)
-      .single();
-
-    // If account was explicitly deactivated by an admin, block synchronization
-    if (existingStaff && !existingStaff.is_active) {
-      return { success: false, error: "This staff account has been deactivated" };
     }
 
     // Safely upsert the mirrored staff details in the database
