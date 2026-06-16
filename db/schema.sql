@@ -1,9 +1,9 @@
--- 01_schema.sql: Core Tables and Indexes for ENT Clinic Silchar PMS
+-- schema.sql: Core Tables and Indexes for ENT Clinic Silchar PMS
 
 create extension if not exists pgcrypto;
 create extension if not exists pg_trgm;
 
--- 1. staff: mirrors Clerk identity properties and holds verified clinical roles
+-- 1. staff: mirrors Credentials identity properties and holds verified clinical roles
 create table if not exists public.staff (
   id            uuid primary key default gen_random_uuid(),
   clerk_user_id text unique not null,

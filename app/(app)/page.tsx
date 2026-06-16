@@ -1,6 +1,5 @@
-import { UserButton } from "@clerk/nextjs";
 import { getCurrentStaff } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/server";
+import { query } from "@/lib/db";
 import { 
   Activity, 
   Search, 
@@ -21,44 +20,55 @@ export default async function DashboardPage() {
     return null;
   }
 
-  const adminClient = createAdminClient();
+  // Fetch real-time count metrics from local database pool
+  let patientsCount = 0;
+  let visitsCount = 0;
+  let staffCount = 0;
+  let filesCount = 0;
 
-  // Fetch real-time count metrics from Supabase database
-  const [patientsRes, visitsRes, staffRes, filesRes] = await Promise.all([
-    adminClient.from("patients").select("*", { count: "exact", head: true }),
-    adminClient.from("visits").select("*", { count: "exact", head: true }),
-    adminClient.from("staff").select("*", { count: "exact", head: true }).eq("is_active", true),
-    adminClient.from("patient_files").select("*", { count: "exact", head: true })
-  ]);
+  try {
+    const [patientsRes, visitsRes, staffRes, filesRes] = await Promise.all([
+      query("SELECT COUNT(*) as count FROM public.patients"),
+      query("SELECT COUNT(*) as count FROM public.visits"),
+      query("SELECT COUNT(*) as count FROM public.staff WHERE is_active = true"),
+      query("SELECT COUNT(*) as count FROM public.patient_files")
+    ]);
 
-  const patientsCount = patientsRes.count ?? 0;
-  const visitsCount = visitsRes.count ?? 0;
-  const staffCount = staffRes.count ?? 0;
-  const filesCount = filesRes.count ?? 0;
+    patientsCount = parseInt(patientsRes.rows[0]?.count || "0", 10);
+    visitsCount = parseInt(visitsRes.rows[0]?.count || "0", 10);
+    staffCount = parseInt(staffRes.rows[0]?.count || "0", 10);
+    filesCount = parseInt(filesRes.rows[0]?.count || "0", 10);
+  } catch (err) {
+    console.error("Failed to query dashboard counts:", err);
+  }
 
-  // Premium Clinical Dark Violet Theme widgets
+  // Premium Clinical Color Palette widgets
   const stats = [
     {
       id: "patients",
       name: "Total Patients",
       value: patientsCount.toString(),
       icon: Users,
-      change: "Increased from last month",
-      color: "bg-gradient-to-br from-[#8b5cf6] to-[#6d28d9] text-white border-[rgba(139,92,246,0.15)] shadow-[0_0_20px_rgba(139,92,246,0.15)]", // Filled Violet Purple
-      iconColor: "text-[rgba(255,255,255,0.85)]",
+      change: "Active clinic directory",
+      color: "bg-gradient-to-br from-[#0D9488] to-[#0f766e] text-white border-transparent shadow-md shadow-teal-900/10 hover:shadow-lg hover:shadow-teal-900/20", 
+      arrowBorderClass: "border-teal-400 bg-teal-500/25",
+      arrowIconClass: "text-white",
+      iconContainerClass: "bg-teal-500/30 text-teal-100",
       textColor: "text-white",
-      mutedText: "text-violet-100",
+      mutedText: "text-teal-50/90",
     },
     {
       id: "visits",
       name: "Total Visits",
       value: visitsCount.toString(),
       icon: FileText,
-      change: "Increased from last week",
-      color: "bg-[#070b12] text-zinc-100 border-[#151f33]",
-      iconColor: "text-zinc-500 border-[#151f33]",
-      textColor: "text-zinc-100",
-      mutedText: "text-zinc-400",
+      change: "Recorded encounters",
+      color: "bg-gradient-to-br from-[#4F46E5] to-[#4338CA] text-white border-transparent shadow-md shadow-indigo-900/10 hover:shadow-lg hover:shadow-indigo-900/20",
+      arrowBorderClass: "border-indigo-400 bg-indigo-500/25",
+      arrowIconClass: "text-white",
+      iconContainerClass: "bg-indigo-500/30 text-indigo-100",
+      textColor: "text-white",
+      mutedText: "text-indigo-50/90",
     },
     {
       id: "doctors",
@@ -66,10 +76,12 @@ export default async function DashboardPage() {
       value: staffCount.toString(),
       icon: Activity,
       change: "Doctors, receptionists, & admins",
-      color: "bg-[#070b12] text-zinc-100 border-[#151f33]",
-      iconColor: "text-zinc-500 border-[#151f33]",
-      textColor: "text-zinc-100",
-      mutedText: "text-zinc-400",
+      color: "bg-gradient-to-br from-[#D97706] to-[#B45309] text-white border-transparent shadow-md shadow-amber-900/10 hover:shadow-lg hover:shadow-amber-900/20",
+      arrowBorderClass: "border-amber-400 bg-amber-500/25",
+      arrowIconClass: "text-white",
+      iconContainerClass: "bg-amber-500/30 text-amber-100",
+      textColor: "text-white",
+      mutedText: "text-amber-50/90",
     },
     {
       id: "pending",
@@ -77,65 +89,56 @@ export default async function DashboardPage() {
       value: filesCount.toString(),
       icon: Database,
       change: "Reports & audiograms",
-      color: "bg-[#070b12] text-zinc-100 border-[#151f33]",
-      iconColor: "text-zinc-500 border-[#151f33]",
-      textColor: "text-zinc-100",
-      mutedText: "text-zinc-400",
+      color: "bg-gradient-to-br from-[#7C3AED] to-[#6D28D9] text-white border-transparent shadow-md shadow-purple-900/10 hover:shadow-lg hover:shadow-purple-900/20",
+      arrowBorderClass: "border-purple-400 bg-purple-500/25",
+      arrowIconClass: "text-white",
+      iconContainerClass: "bg-purple-500/30 text-purple-100",
+      textColor: "text-white",
+      mutedText: "text-purple-50/90",
     },
   ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#04060a] text-zinc-100">
+    <div className="flex flex-col min-h-screen bg-[#F8FAFC] text-[#334155]">
       {/* Top Header Panel */}
-      <header className="h-20 border-b border-[#151f33] bg-[#070b12] sticky top-0 z-50 flex items-center">
-        <div className="max-w-7xl w-full mx-auto px-8 py-[13px] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold tracking-tight text-zinc-100 font-sans">
-              Dashboard
-            </h2>
-            <span className="text-xs text-violet-400 font-medium px-2 py-0.5 rounded-full bg-violet-950/30 border border-violet-500/20 font-mono">
-              {staff.role.toUpperCase()} WORKSPACE
-            </span>
-          </div>
+      <header className="h-20 border-b border-[#E2E8F0] bg-white sticky top-0 z-50 flex items-center px-6 justify-between shadow-xs flex-shrink-0">
+        <div className="flex items-center gap-3">
+          <h2 className="text-xl font-bold tracking-tight text-[#0F172A] font-sans leading-none">
+            Dashboard
+          </h2>
+          <span className="text-xs text-[#0D9488] font-bold px-2.5 py-0.5 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] font-mono uppercase leading-none">
+            {staff.role} WORKSPACE
+          </span>
+        </div>
 
-          <div className="flex items-center gap-6">
-            <div className="flex flex-col text-right hidden sm:flex gap-1.5">
-              <span className="text-xs font-bold text-zinc-200">{staff.full_name}</span>
-              <span className="text-[10px] text-[#8b5cf6] uppercase tracking-wider font-mono font-bold">
-                {staff.role}
-              </span>
-            </div>
-            <UserButton 
-              appearance={{
-                elements: {
-                  userButtonAvatarBox: "h-9 w-9 border border-[#151f33] hover:scale-102 transition-transform"
-                }
-              }} 
-            />
+        <div className="flex items-center gap-6">
+          <div className="flex flex-col text-right hidden sm:flex gap-1.5">
+            <span className="text-xs font-bold text-[#0F172A] leading-none">{staff.full_name}</span>
+            <span className="text-[10px] text-[#0D9488] uppercase tracking-wider font-mono font-bold leading-none">
+              {staff.role}
+            </span>
           </div>
         </div>
       </header>
 
       {/* Workspace Panel */}
-      <main className="flex-1 p-8 max-w-7xl w-full mx-auto space-y-8">
+      <main className="flex-1 p-8 max-w-7xl w-full mx-auto space-y-8 animate-fade-in">
         
-        {/* Donezo-style Metrics Grid */}
+        {/* Metrics Grid */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {stats.map((stat) => {
             const Icon = stat.icon;
             return (
               <div 
                 key={stat.id}
-                className={`p-6 rounded-2xl border flex flex-col justify-between h-44 shadow-[0_2px_4px_rgba(0,0,0,0.01)] transition-all duration-300 ${stat.color}`}
+                className={`p-6 rounded-2xl border flex flex-col justify-between h-44 shadow-xs transition-all duration-300 transform hover:-translate-y-1 ${stat.color}`}
               >
                 <div className="flex justify-between items-start">
                   <span className={`text-xs font-bold uppercase tracking-wider ${stat.mutedText}`}>
                     {stat.name}
                   </span>
-                  <div className={`h-8 w-8 rounded-full flex items-center justify-center border ${
-                    stat.id === "patients" ? "border-violet-400 bg-violet-600/25" : "border-[#151f33] bg-[#0b1220]"
-                  }`}>
-                    <ArrowUpRight className={`h-4 w-4 ${stat.id === "patients" ? "text-white" : "text-zinc-500"}`} />
+                  <div className={`h-8 w-8 rounded-full flex items-center justify-center border ${stat.arrowBorderClass}`}>
+                    <ArrowUpRight className={`h-4 w-4 ${stat.arrowIconClass}`} />
                   </div>
                 </div>
 
@@ -144,9 +147,7 @@ export default async function DashboardPage() {
                     {stat.value}
                   </h3>
                   <div className="flex items-center gap-1.5 mt-2">
-                    <div className={`h-4 w-4 rounded-full flex items-center justify-center ${
-                      stat.id === "patients" ? "bg-violet-600/30 text-violet-100" : "bg-violet-950/20 text-[#8b5cf6]"
-                    }`}>
+                    <div className={`h-4 w-4 rounded-full flex items-center justify-center ${stat.iconContainerClass}`}>
                       <Icon className="h-2.5 w-2.5" />
                     </div>
                     <span className={`text-[11px] font-semibold ${stat.mutedText}`}>
@@ -163,66 +164,66 @@ export default async function DashboardPage() {
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* Action 1: Search Patient Database */}
-          <div className="group p-8 rounded-2xl bg-[#070b12] border border-[#151f33] hover:border-[#8b5cf6]/30 transition-all duration-300 flex flex-col justify-between shadow-2xl">
+          <div className="group p-8 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#0D9488]/30 transition-all duration-300 flex flex-col justify-between shadow-xs">
             <div className="space-y-4">
-              <div className="h-11 w-11 rounded-xl bg-violet-950/20 border border-violet-500/20 flex items-center justify-center text-[#8b5cf6] group-hover:scale-105 transition-transform duration-200">
+              <div className="h-11 w-11 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] flex items-center justify-center text-[#0D9488] group-hover:scale-105 transition-transform duration-200">
                 <Search className="h-5.5 w-5.5" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-100">Fuzzy Patient Search</h3>
-              <p className="text-zinc-400 text-sm leading-relaxed">
+              <h3 className="text-lg font-bold text-[#0F172A]">Patient Search</h3>
+              <p className="text-[#64748B] text-sm leading-relaxed">
                 Lookup returning patient files instantly by name, mobile number, or registration ID. Highly indexed for sub-second retrieval.
               </p>
             </div>
             <Link 
               href="/patients"
-              className="mt-8 inline-flex items-center justify-center h-11 w-full rounded-xl bg-[#0b1220] border border-[#151f33] hover:border-[#8b5cf6]/30 hover:bg-[#121c30]/50 text-sm font-bold tracking-wide transition-all text-zinc-300 cursor-pointer animate-duration-200"
+              className="mt-8 inline-flex items-center justify-center h-11 w-full rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0D9488]/30 hover:bg-[#F1F5F9] text-sm font-bold tracking-wide transition-all text-[#334155] cursor-pointer shadow-2xs"
             >
               Open Search Hub
             </Link>
           </div>
 
           {/* Action 2: Register New Patient */}
-          <div className="group p-8 rounded-2xl bg-[#070b12] border border-[#151f33] hover:border-[#8b5cf6]/30 transition-all duration-300 flex flex-col justify-between shadow-2xl">
+          <div className="group p-8 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#0D9488]/30 transition-all duration-300 flex flex-col justify-between shadow-xs">
             <div className="space-y-4">
-              <div className="h-11 w-11 rounded-xl bg-violet-950/20 border border-violet-500/20 flex items-center justify-center text-[#8b5cf6] group-hover:scale-105 transition-transform duration-200">
+              <div className="h-11 w-11 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] flex items-center justify-center text-[#0D9488] group-hover:scale-105 transition-transform duration-200">
                 <UserPlus className="h-5.5 w-5.5" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-100">Patient Registry</h3>
-              <p className="text-zinc-400 text-sm leading-relaxed">
+              <h3 className="text-lg font-bold text-[#0F172A]">Patient Registry</h3>
+              <p className="text-[#64748B] text-sm leading-relaxed">
                 Log demographic profiles, emergency contacts, and record patient consent in compliance with the Digital Personal Data Protection Act 2023.
               </p>
             </div>
             <Link 
-              href="/patients/new"
-              className="mt-8 inline-flex items-center justify-center h-11 w-full rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-sm font-bold tracking-wide transition-all text-white cursor-pointer shadow-[0_0_15px_rgba(139,92,246,0.2)] animate-duration-200"
+              href="/patients/register"
+              className="mt-8 inline-flex items-center justify-center h-11 w-full rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-sm font-bold tracking-wide transition-all text-white cursor-pointer shadow-xs"
             >
               Register Patient
             </Link>
           </div>
 
           {/* Action 3: Administrative Control (Only for Admin) */}
-          <div className="group p-8 rounded-2xl bg-[#070b12] border border-[#151f33] hover:border-red-500/20 transition-all duration-300 flex flex-col justify-between relative overflow-hidden shadow-2xl">
+          <div className="group p-8 rounded-2xl bg-white border border-[#E2E8F0] hover:border-red-500/20 transition-all duration-300 flex flex-col justify-between relative overflow-hidden shadow-xs">
             {staff.role !== "admin" && (
-              <div className="absolute inset-0 bg-[#070b12]/95 backdrop-blur-[1px] flex flex-col items-center justify-center z-20 p-8 text-center transition-all duration-300">
-                <ShieldAlert className="h-9 w-9 text-zinc-500 mb-2.5" />
-                <h4 className="font-bold text-zinc-300 text-sm">Access Gated</h4>
-                <p className="text-zinc-500 text-xs mt-1 max-w-[200px] leading-relaxed">
+              <div className="absolute inset-0 bg-white/95 backdrop-blur-[1px] flex flex-col items-center justify-center z-20 p-8 text-center transition-all duration-300">
+                <ShieldAlert className="h-9 w-9 text-[#94A3B8] mb-2.5" />
+                <h4 className="font-bold text-[#334155] text-sm">Access Gated</h4>
+                <p className="text-[#94A3B8] text-xs mt-1 max-w-[200px] leading-relaxed">
                   Only administrators can access staff accounts and view database audit records.
                 </p>
               </div>
             )}
             <div className="space-y-4">
-              <div className="h-11 w-11 rounded-xl bg-red-950/20 border border-red-500/20 flex items-center justify-center text-red-400 group-hover:scale-105 transition-transform duration-200">
+              <div className="h-11 w-11 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600 group-hover:scale-105 transition-transform duration-200">
                 <Users className="h-5.5 w-5.5" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-100">Staff & Logs Admin</h3>
-              <p className="text-zinc-400 text-sm leading-relaxed">
+              <h3 className="text-lg font-bold text-[#0F172A]">Staff & Logs Admin</h3>
+              <p className="text-[#64748B] text-sm leading-relaxed">
                 Invite clinic team members, configure system permissions, manage status states, and monitor strict read-only audit log histories.
               </p>
             </div>
             <Link 
               href="/admin/staff"
-              className="mt-8 inline-flex items-center justify-center h-11 w-full rounded-xl bg-[#0b1220] border border-[#151f33] hover:border-red-500/30 hover:bg-[#121c30]/50 text-sm font-bold tracking-wide transition-all text-zinc-300 cursor-pointer animate-duration-200"
+              className="mt-8 inline-flex items-center justify-center h-11 w-full rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] hover:border-red-500/30 hover:bg-[#F1F5F9] text-sm font-bold tracking-wide transition-all text-[#334155] cursor-pointer shadow-2xs"
             >
               Control Panel
             </Link>
@@ -231,21 +232,20 @@ export default async function DashboardPage() {
         </section>
 
         {/* Role Capabilities & Scope of Practice Panel */}
-        <section className="bg-[#070b12] border border-[#151f33] rounded-2xl p-8 relative overflow-hidden shadow-2xl">
-          {/* subtle glow */}
-          <div className="absolute top-[-50%] right-[-20%] w-[350px] h-[350px] rounded-full bg-violet-600/[0.03] blur-3xl pointer-events-none" />
+        <section className="bg-white border border-[#E2E8F0] rounded-2xl p-8 relative overflow-hidden shadow-xs">
+          <div className="absolute top-[-50%] right-[-20%] w-[350px] h-[350px] rounded-full bg-teal-600/[0.02] blur-3xl pointer-events-none" />
           
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-[#151f33] pb-6 mb-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-[#E2E8F0] pb-6 mb-6">
             <div>
-              <h2 className="text-lg font-bold text-zinc-100 flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[#8b5cf6]" />
+              <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-[#0D9488]" />
                 Clinician Authorization Scope
               </h2>
-              <p className="text-xs text-zinc-400 mt-1">
+              <p className="text-xs text-[#64748B] mt-1">
                 Security boundaries and active compliance rules enforced under Indian DPDP Act 2023.
               </p>
             </div>
-            <span className="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-violet-950/40 border border-violet-500/20 text-[#8b5cf6]">
+            <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0D9488]">
               ACTIVE ROLE: {staff.role.toUpperCase()}
             </span>
           </div>
@@ -254,28 +254,28 @@ export default async function DashboardPage() {
             {/* Admin scope */}
             <div className={`p-5 rounded-xl border transition-all duration-300 ${
               staff.role === "admin" 
-                ? "bg-violet-950/10 border-violet-500/20 text-zinc-200" 
-                : "bg-[#0b1220]/40 border-[#151f33] text-zinc-400 opacity-60"
+                ? "bg-violet-50/30 border-violet-200 text-[#334155]" 
+                : "bg-slate-50/50 border-[#E2E8F0] text-[#64748B] opacity-60"
             }`}>
               <div className="flex items-center gap-2 mb-3">
                 <div className={`h-6 w-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                  staff.role === "admin" ? "bg-violet-500/20 text-[#8b5cf6]" : "bg-zinc-800 text-zinc-500"
+                  staff.role === "admin" ? "bg-violet-100 text-violet-700" : "bg-slate-200 text-[#64748B]"
                 }`}>
                   A
                 </div>
-                <h4 className="font-bold text-zinc-100">Administrator Scope</h4>
+                <h4 className="font-bold text-[#0F172A]">Administrator Scope</h4>
               </div>
               <ul className="space-y-2 text-xs leading-relaxed">
                 <li className="flex items-start gap-2">
-                  <span className="text-[#8b5cf6] font-bold">✓</span>
+                  <span className="text-violet-600 font-bold">✓</span>
                   <span>Full database audit log visibility</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-[#8b5cf6] font-bold">✓</span>
+                  <span className="text-violet-600 font-bold">✓</span>
                   <span>Invite new doctors & receptionists</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-[#8b5cf6] font-bold">✓</span>
+                  <span className="text-violet-600 font-bold">✓</span>
                   <span>Suspend & activate staff directory</span>
                 </li>
               </ul>
@@ -284,28 +284,28 @@ export default async function DashboardPage() {
             {/* Doctor scope */}
             <div className={`p-5 rounded-xl border transition-all duration-300 ${
               staff.role === "doctor" 
-                ? "bg-emerald-950/10 border-emerald-500/20 text-zinc-200" 
-                : "bg-[#0b1220]/40 border-[#151f33] text-zinc-400 opacity-60"
+                ? "bg-teal-50/30 border-teal-200 text-[#334155]" 
+                : "bg-slate-50/50 border-[#E2E8F0] text-[#64748B] opacity-60"
             }`}>
               <div className="flex items-center gap-2 mb-3">
                 <div className={`h-6 w-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                  staff.role === "doctor" ? "bg-emerald-500/20 text-emerald-400" : "bg-zinc-800 text-zinc-500"
+                  staff.role === "doctor" ? "bg-teal-100 text-teal-700" : "bg-slate-200 text-[#64748B]"
                 }`}>
                   D
                 </div>
-                <h4 className="font-bold text-zinc-100">Doctor/Clinician Scope</h4>
+                <h4 className="font-bold text-[#0F172A]">Doctor/Clinician Scope</h4>
               </div>
               <ul className="space-y-2 text-xs leading-relaxed">
                 <li className="flex items-start gap-2">
-                  <span className="text-emerald-400 font-bold">✓</span>
+                  <span className="text-[#0D9488] font-bold">✓</span>
                   <span>Conduct clinical examinations (Ear, Nose, Throat)</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-emerald-400 font-bold">✓</span>
+                  <span className="text-[#0D9488] font-bold">✓</span>
                   <span>Prescribe medicines & issue clinical orders</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-zinc-500 font-bold">✗</span>
+                  <span className="text-red-500 font-bold">✗</span>
                   <span>No authorization to invite or deactivate staff</span>
                 </li>
               </ul>
@@ -314,28 +314,28 @@ export default async function DashboardPage() {
             {/* Receptionist scope */}
             <div className={`p-5 rounded-xl border transition-all duration-300 ${
               staff.role === "receptionist" 
-                ? "bg-blue-950/10 border-blue-500/20 text-zinc-200" 
-                : "bg-[#0b1220]/40 border-[#151f33] text-zinc-400 opacity-60"
+                ? "bg-slate-50 border-slate-300 text-[#334155]" 
+                : "bg-slate-50/50 border-[#E2E8F0] text-[#64748B] opacity-60"
             }`}>
               <div className="flex items-center gap-2 mb-3">
                 <div className={`h-6 w-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                  staff.role === "receptionist" ? "bg-blue-500/20 text-blue-400" : "bg-zinc-800 text-zinc-500"
+                  staff.role === "receptionist" ? "bg-slate-300 text-slate-700" : "bg-slate-200 text-[#64748B]"
                 }`}>
                   R
                 </div>
-                <h4 className="font-bold text-zinc-100">Receptionist Scope</h4>
+                <h4 className="font-bold text-[#0F172A]">Receptionist Scope</h4>
               </div>
               <ul className="space-y-2 text-xs leading-relaxed">
                 <li className="flex items-start gap-2">
-                  <span className="text-blue-400 font-bold">✓</span>
-                  <span>Fuzzy patient search & record intake</span>
+                  <span className="text-slate-600 font-bold">✓</span>
+                  <span>Patient search & record intake</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-blue-400 font-bold">✓</span>
+                  <span className="text-slate-600 font-bold">✓</span>
                   <span>Emergency contact & consent capture</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-zinc-500 font-bold">✗</span>
+                  <span className="text-red-500 font-bold">✗</span>
                   <span>Gated from clinical diagnostics & prescriptions</span>
                 </li>
               </ul>

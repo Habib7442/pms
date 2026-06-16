@@ -1,0 +1,101 @@
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import { authConfig } from "./auth.config";
+import { query } from "./lib/db";
+import { verifyPassword } from "./lib/password";
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  ...authConfig,
+  useSecureCookies: process.env.AUTH_URL?.startsWith("https://") ?? false,
+  providers: [
+    Credentials({
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        console.log("Auth authorize called for email:", credentials?.email);
+        if (!credentials?.email || !credentials?.password) {
+          console.log("Authorize failed: email or password missing");
+          return null;
+        }
+
+        const email = String(credentials.email).toLowerCase().trim();
+        const password = String(credentials.password);
+
+        try {
+          // Fetch staff member from local PostgreSQL
+          const res = await query(
+            "SELECT id, email, password_hash, full_name, role, is_active, must_change_password, failed_login_attempts, locked_until FROM public.staff WHERE email = $1",
+            [email]
+          );
+
+          if (res.rows.length === 0) {
+            console.log("Authorize failed: Email not found in staff table:", email);
+            throw new Error("Invalid email or password");
+          }
+
+          const user = res.rows[0];
+
+          // Check active state
+          if (!user.is_active) {
+            console.log("Authorize failed: Staff account deactivated:", email);
+            throw new Error("This staff account has been deactivated");
+          }
+
+          // Check lockout state
+          if (user.locked_until && new Date(user.locked_until) > new Date()) {
+            console.log("Authorize failed: Account locked until", user.locked_until);
+            const lockTime = new Date(user.locked_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            throw new Error("Account has been temporarily locked due to multiple failed login attempts. Try again later.");
+          }
+
+          // Verify hashed password
+          const isValid = await verifyPassword(password, user.password_hash);
+          if (!isValid) {
+            const attempts = user.failed_login_attempts + 1;
+            console.log(`Authorize failed: Invalid password. Attempts: ${attempts}`);
+            if (attempts >= 5) {
+              const lockedUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minute lockout
+              await query(
+                "UPDATE public.staff SET failed_login_attempts = $1, locked_until = $2 WHERE id = $3",
+                [attempts, lockedUntil, user.id]
+              );
+              throw new Error("Account has been locked for 15 minutes due to multiple failed login attempts");
+            } else {
+              await query(
+                "UPDATE public.staff SET failed_login_attempts = $1 WHERE id = $2",
+                [attempts, user.id]
+              );
+              throw new Error("Invalid email or password");
+            }
+          }
+
+          // Reset failed login tracking and log successful login
+          await query(
+            "UPDATE public.staff SET failed_login_attempts = 0, locked_until = NULL, last_login_at = NOW() WHERE id = $1",
+            [user.id]
+          );
+
+          console.log("Authorize success for email:", email, "Role:", user.role);
+
+          return {
+            id: user.id,
+            name: user.full_name,
+            email: user.email,
+            role: user.role as "admin" | "doctor" | "receptionist",
+            mustChangePassword: user.must_change_password,
+          };
+        } catch (error: any) {
+          console.error("Error in authorize function:", error);
+          throw error;
+        }
+      },
+    }),
+  ],
+  session: {
+    strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60, // 30 days session persistence
+    updateAge: 24 * 60 * 60,   // Update session cookie lifespan every 24 hours
+  },
+});

@@ -1,10 +1,12 @@
 "use server";
 
 import { requireRole } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/server";
-import { createClerkClient } from "@clerk/nextjs/server";
+import { query } from "@/lib/db";
+import { writeAuditLog } from "@/lib/audit";
+import { hashPassword } from "@/lib/password";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import crypto from "crypto";
 
 const roleSchema = z.object({
   staffId: z.string().uuid("Invalid staff ID"),
@@ -16,6 +18,18 @@ const statusSchema = z.object({
   isActive: z.boolean(),
 });
 
+const createStaffSchema = z.object({
+  fullName: z.string().min(2, "Full name must be at least 2 characters").max(100),
+  email: z.string().email("Invalid email address"),
+  role: z.enum(["admin", "doctor", "receptionist"]),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+const resetPasswordSchema = z.object({
+  staffId: z.string().uuid("Invalid staff ID"),
+  newPassword: z.string().min(8, "Password must be at least 8 characters"),
+});
+
 interface ActionResponse {
   success: boolean;
   error?: string;
@@ -23,7 +37,7 @@ interface ActionResponse {
 }
 
 /**
- * Updates a staff member's role (admin, doctor, or receptionist) in Clerk and Supabase.
+ * Updates a staff member's role in the local PostgreSQL database.
  */
 export async function updateStaffRole(
   rawStaffId: string,
@@ -47,80 +61,38 @@ export async function updateStaffRole(
       return { success: false, error: "You cannot modify your own administrative role" };
     }
 
-    const adminClient = createAdminClient();
-
-    // Retrieve target staff's Clerk user ID and current role
-    const { data: targetStaff, error: fetchError } = await adminClient
-      .from("staff")
-      .select("*")
-      .eq("id", staffId)
-      .single();
-
-    if (fetchError || !targetStaff) {
-      return { success: false, error: `Staff member not found: ${fetchError?.message || "Invalid ID"}` };
+    // Retrieve target staff's current role and name
+    const fetchRes = await query("SELECT full_name, email, role FROM public.staff WHERE id = $1", [staffId]);
+    if (fetchRes.rows.length === 0) {
+      return { success: false, error: "Staff member not found" };
     }
 
+    const targetStaff = fetchRes.rows[0];
     if (targetStaff.role === role) {
       return { success: true };
     }
 
-    // Initialize Clerk Backend SDK client
-    const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+    // Update role in Postgres
+    await query("UPDATE public.staff SET role = $1, updated_at = NOW() WHERE id = $2", [role, staffId]);
 
-    // Update role metadata in Clerk
-    await clerk.users.updateUser(targetStaff.clerk_user_id, {
-      publicMetadata: { role },
-    });
-
-    try {
-      // Update role column in Postgres
-      const { error: dbError } = await adminClient
-        .from("staff")
-        .update({ role })
-        .eq("id", staffId);
-
-      if (dbError) {
-        throw new Error(dbError.message);
+    // Write to audit log
+    await writeAuditLog(
+      admin.id,
+      "staff.role_update",
+      "staff",
+      staffId,
+      {
+        target_name: targetStaff.full_name,
+        target_email: targetStaff.email,
+        old_role: targetStaff.role,
+        new_role: role,
       }
+    );
 
-      // Write role change event to the audit log (non-blocking)
-      const { error: auditError } = await adminClient.from("audit_log").insert({
-        actor_clerk_id: admin.clerk_user_id,
-        actor_staff_id: admin.id,
-        action: "staff.role_update",
-        entity_type: "staff",
-        entity_id: staffId,
-        metadata: { 
-          target_name: targetStaff.full_name, 
-          target_email: targetStaff.email,
-          old_role: targetStaff.role,
-          new_role: role,
-          target_clerk_id: targetStaff.clerk_user_id
-        },
-      });
-
-      if (auditError) {
-        console.error("Failed to write audit log entry:", auditError.message);
-        // Continue - role update succeeded, audit failure is non-critical
-      }
-
-      revalidatePath("/admin/staff");
-      return { success: true };
-    } catch (dbException: any) {
-      console.error("Database role update failed, rolling back Clerk publicMetadata:", dbException.message);
-      
-      // Rollback Clerk metadata to prevent unsynced state
-      try {
-        await clerk.users.updateUser(targetStaff.clerk_user_id, {
-          publicMetadata: { role: targetStaff.role },
-        });
-      } catch (rollbackError: any) {
-        console.error("Failed to rollback Clerk user role update:", rollbackError.message);
-      }
-
-      return { success: false, error: `Database save failed: ${dbException.message}` };
-    }
+    revalidatePath("/admin/staff");
+    return { success: true };
   } catch (error: any) {
+    console.error("Error updating staff role:", error);
     return { 
       success: false, 
       error: error?.message || "Internal server error during role update" 
@@ -129,7 +101,7 @@ export async function updateStaffRole(
 }
 
 /**
- * Toggles a staff member's active status (deactivates/reactivates them).
+ * Toggles a staff member's active status.
  */
 export async function toggleStaffStatus(
   rawStaffId: string,
@@ -153,43 +125,170 @@ export async function toggleStaffStatus(
       return { success: false, error: "You cannot deactivate your own admin account" };
     }
 
-    const adminClient = createAdminClient();
-
     // Update is_active in Postgres
-    const { data: updatedStaff, error: dbError } = await adminClient
-      .from("staff")
-      .update({ is_active: isActive })
-      .eq("id", staffId)
-      .select("full_name, email, clerk_user_id")
-      .single();
+    const updateRes = await query(
+      "UPDATE public.staff SET is_active = $1, updated_at = NOW() WHERE id = $2 RETURNING full_name, email",
+      [isActive, staffId]
+    );
 
-    if (dbError) {
-      return { success: false, error: `Database error: ${dbError.message}` };
+    if (updateRes.rows.length === 0) {
+      return { success: false, error: "Staff member not found" };
     }
 
-    // If deactivated, we can optionally deactivate them inside Clerk as well, 
-    // but blocking them in the Postgres staff mirror is already 100% secure.
-    
+    const updatedStaff = updateRes.rows[0];
+
     // Write audit log entry
-    await adminClient.from("audit_log").insert({
-      actor_clerk_id: admin.clerk_user_id,
-      actor_staff_id: admin.id,
-      action: isActive ? "staff.reactivate" : "staff.deactivate",
-      entity_type: "staff",
-      entity_id: staffId,
-      metadata: { 
+    await writeAuditLog(
+      admin.id,
+      isActive ? "staff.reactivate" : "staff.deactivate",
+      "staff",
+      staffId,
+      { 
         target_name: updatedStaff.full_name, 
         target_email: updatedStaff.email,
-        target_clerk_id: updatedStaff.clerk_user_id
-      },
-    });
+      }
+    );
 
     revalidatePath("/admin/staff");
     return { success: true, data: updatedStaff };
   } catch (error: any) {
+    console.error("Error toggling staff status:", error);
     return { 
       success: false, 
       error: error?.message || "Internal server error during status toggle" 
+    };
+  }
+}
+
+/**
+ * Creates a new staff member account locally.
+ */
+export async function createStaffUser(
+  rawFullName: string,
+  rawEmail: string,
+  rawRole: "admin" | "doctor" | "receptionist",
+  rawPassword: string
+): Promise<ActionResponse> {
+  try {
+    const admin = await requireRole(["admin"]);
+
+    const validated = createStaffSchema.safeParse({
+      fullName: rawFullName,
+      email: rawEmail,
+      role: rawRole,
+      password: rawPassword,
+    });
+
+    if (!validated.success) {
+      return {
+        success: false,
+        error: validated.error.issues.map(e => e.message).join(", ")
+      };
+    }
+
+    const { fullName, email, role, password } = validated.data;
+
+    // Check if email already exists
+    const checkRes = await query("SELECT id FROM public.staff WHERE email = $1", [email.toLowerCase().trim()]);
+    if (checkRes.rows.length > 0) {
+      return { success: false, error: "A staff member with this email address already exists" };
+    }
+
+    // Hash the password
+    const passwordHash = await hashPassword(password);
+    const clerkUserId = `local-${crypto.randomUUID()}`;
+
+    // Insert new staff member
+    const insertRes = await query(
+      `INSERT INTO public.staff (clerk_user_id, full_name, email, role, is_active, password_hash, must_change_password)
+       VALUES ($1, $2, $3, $4, true, $5, false)
+       RETURNING id`,
+      [clerkUserId, fullName, email.toLowerCase().trim(), role, passwordHash]
+    );
+
+    const newStaffId = insertRes.rows[0].id;
+
+    // Write to audit log
+    await writeAuditLog(
+      admin.id,
+      "staff.create",
+      "staff",
+      newStaffId,
+      {
+        email,
+        full_name: fullName,
+        role,
+      }
+    );
+
+    revalidatePath("/admin/staff");
+    return { success: true, data: { id: newStaffId, fullName, email, role } };
+  } catch (error: any) {
+    console.error("Error creating staff user:", error);
+    return {
+      success: false,
+      error: error?.message || "Internal server error during staff user creation"
+    };
+  }
+}
+
+/**
+ * Resets the password for a staff member.
+ */
+export async function resetStaffPassword(
+  rawStaffId: string,
+  rawNewPassword: string
+): Promise<ActionResponse> {
+  try {
+    const admin = await requireRole(["admin"]);
+
+    const validated = resetPasswordSchema.safeParse({
+      staffId: rawStaffId,
+      newPassword: rawNewPassword,
+    });
+
+    if (!validated.success) {
+      return {
+        success: false,
+        error: validated.error.issues.map(e => e.message).join(", ")
+      };
+    }
+
+    const { staffId, newPassword } = validated.data;
+
+    // Hash the new password
+    const passwordHash = await hashPassword(newPassword);
+
+    // Update staff record
+    const updateRes = await query(
+      "UPDATE public.staff SET password_hash = $1, updated_at = NOW() WHERE id = $2 RETURNING full_name, email",
+      [passwordHash, staffId]
+    );
+
+    if (updateRes.rows.length === 0) {
+      return { success: false, error: "Staff member not found" };
+    }
+
+    const targetStaff = updateRes.rows[0];
+
+    // Write to audit log
+    await writeAuditLog(
+      admin.id,
+      "staff.password_reset",
+      "staff",
+      staffId,
+      {
+        target_name: targetStaff.full_name,
+        target_email: targetStaff.email,
+      }
+    );
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error resetting staff password:", error);
+    return {
+      success: false,
+      error: error?.message || "Internal server error during password reset"
     };
   }
 }

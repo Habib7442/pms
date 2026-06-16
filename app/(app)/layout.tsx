@@ -1,36 +1,48 @@
 import { redirect } from "next/navigation";
-import { syncStaff } from "@/actions/staff";
+import { getCurrentStaff } from "@/lib/auth";
 import { Sidebar } from "@/components/sidebar";
-import { DbStaff } from "@/lib/auth";
+import { AuthStoreInitializer } from "@/components/auth-store-initializer";
+
+export const dynamic = "force-dynamic";
 
 /**
  * Protected App Router Layout.
- * Combines Clerk-to-Supabase user syncing with the Clinical Navigation Sidebar.
+ * Performs session check and handles client-side Zustand store hydration.
  */
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const result = await syncStaff();
+  const staff = await getCurrentStaff();
 
-  if (!result.success) {
-    console.error("Staff database synchronization failed:", result.error);
-    
-    if (result.error === "This staff account has been deactivated") {
-      redirect("/sign-in?error=deactivated");
-    }
-    
+  if (!staff) {
     redirect("/sign-in");
   }
 
+  if (!staff.is_active) {
+    redirect("/sign-in?error=deactivated");
+  }
+
+  // Serialize properties to cross the server-client boundary safely
+  const serializedStaff = {
+    id: staff.id,
+    name: staff.full_name,
+    email: staff.email,
+    role: staff.role,
+    mustChangePassword: false, // default fallback
+  };
+
   return (
-    <div className="flex min-h-screen bg-[#04060a] text-zinc-100 antialiased overflow-hidden">
+    <div className="flex min-h-screen bg-[#F8FAFC] text-[#334155] antialiased overflow-hidden">
+      {/* Initialise global Zustand auth store on the client side */}
+      <AuthStoreInitializer user={serializedStaff} />
+
       {/* Left Sidebar Menu */}
-      <Sidebar staff={result.data as DbStaff} />
+      <Sidebar staff={staff as any} />
 
       {/* Right Content Panel */}
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#04060a]">
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#F8FAFC]">
         {children}
       </div>
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { handleAvroKeyDown } from "@/lib/avro";
 import { 
   User, 
   Activity, 
@@ -65,6 +66,20 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [bengaliEnabled, setBengaliEnabled] = useState(false);
+
+  // Listen for Ctrl+M shortcut to toggle Bengali typing state
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "m" && e.ctrlKey) {
+        e.preventDefault();
+        setBengaliEnabled(prev => !prev);
+        toast.info(`Bengali typing toggled ${!bengaliEnabled ? "ON" : "OFF"}`);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [bengaliEnabled]);
 
   // Field change helpers
   const handleChange = (field: string, value: string) => {
@@ -181,43 +196,68 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") {
+      e.preventDefault();
+    }
+  };
+
   const hasAllergies = patient.allergies && patient.allergies.trim().length > 0;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="space-y-6">
       
       {/* Patient Demographic Context Header */}
-      <div className="bg-[#070b12] border border-[#151f33] rounded-2xl p-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(139,92,246,0.04),rgba(255,255,255,0))] pointer-events-none"></div>
+      <div className="bg-white border border-[#E2E8F0] shadow-sm rounded-2xl p-6 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(13,148,136,0.04),rgba(255,255,255,0))] pointer-events-none"></div>
         <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[rgba(139,92,246,0.08)] border border-[rgba(139,92,246,0.15)] flex items-center justify-center text-[#8b5cf6] flex-shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0D9488] flex-shrink-0">
               <User className="h-5.5 w-5.5" />
             </div>
             <div>
-              <h4 className="text-base font-extrabold text-zinc-100">{patient.full_name}</h4>
-              <p className="text-xs text-zinc-400 mt-0.5">
+              <h4 className="text-base font-extrabold text-[#0F172A]">{patient.full_name}</h4>
+              <p className="text-xs text-[#64748B] mt-0.5">
                 {patient.age_years !== null ? `${patient.age_years} Years` : "Age N/A"} · {patient.sex?.toUpperCase()}
                 {patient.phone ? ` · ${patient.phone}` : ""}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider font-mono">Registry ID:</span>
-            <span className="font-mono text-xs font-bold text-violet-400 bg-violet-950/30 border border-violet-500/20 px-3 py-1 rounded-full">
-              {patient.registration_no || "N/A"}
-            </span>
+          <div className="flex items-center gap-4 flex-wrap">
+            {/* Bengali Typing Toggle */}
+            <button
+              type="button"
+              onClick={() => setBengaliEnabled(!bengaliEnabled)}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all duration-200 ${
+                bengaliEnabled 
+                  ? "bg-[#F0FDFA] text-[#0D9488] border-[#0D9488] shadow-xs" 
+                  : "bg-white text-[#64748B] border-[#CBD5E1] hover:border-[#64748B]"
+              }`}
+            >
+              <span className={`h-2 w-2 rounded-full ${bengaliEnabled ? "bg-[#0D9488] animate-pulse" : "bg-zinc-300"}`}></span>
+              <span>Bengali Typing {bengaliEnabled ? "ON" : "OFF"}</span>
+              <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-mono bg-slate-100 text-slate-500 rounded border border-slate-200/80 ml-1">
+                Ctrl+M
+              </kbd>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-wider font-mono">Registry ID:</span>
+              <span className="font-mono text-xs font-bold text-[#0D9488] bg-teal-50 border border-teal-200/60 px-3 py-1 rounded-full">
+                {patient.registration_no || "N/A"}
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Pulsing Critical Allergies Alert Banner */}
         {hasAllergies && (
-          <div className="bg-amber-950/30 border border-amber-500/20 text-amber-400 p-4 rounded-xl text-xs font-bold flex items-center gap-3 mt-4 animate-pulse">
-            <AlertTriangle className="h-5 w-5 text-amber-500 flex-shrink-0" />
+          <div className="bg-[#FEF2F2] border border-[#FCA5A5]/40 text-[#B91C1C] p-4 rounded-xl text-xs font-bold flex items-center gap-3 mt-4 animate-pulse">
+            <AlertTriangle className="h-5 w-5 text-[#DC2626] flex-shrink-0" />
             <div>
-              <span className="text-[10px] uppercase font-mono text-amber-500 block mb-0.5">CRITICAL CLINICAL ALERT - KNOWN ALLERGIES</span>
-              <span className="text-zinc-200 text-sm font-bold">{patient.allergies}</span>
+              <span className="text-[10px] uppercase font-mono text-[#B91C1C] block mb-0.5">CRITICAL CLINICAL ALERT - KNOWN ALLERGIES</span>
+              <span className="text-[#991B1B] text-sm font-bold">{patient.allergies}</span>
             </div>
           </div>
         )}
@@ -225,7 +265,7 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
 
       {/* Universal error banner */}
       {errorMessage && (
-        <div className="bg-red-950/30 border border-red-500/20 text-red-400 p-4 rounded-xl text-xs font-bold flex items-center gap-3">
+        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-xs font-bold flex items-center gap-3">
           <ShieldAlert className="h-5 w-5 text-red-500 flex-shrink-0 animate-bounce" />
           <span>{errorMessage}</span>
         </div>
@@ -235,138 +275,146 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         
         {/* LEFT COLUMN: Clinical Examination and Notes */}
-        <div className="bg-[#070b12] border border-[#151f33] rounded-2xl p-6 space-y-5">
-          <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-widest font-mono border-b border-[#151f33] pb-2.5 flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[#8b5cf6]" />
+        <div className="bg-white border border-[#E2E8F0] shadow-sm rounded-2xl p-6 space-y-5">
+          <h3 className="text-xs font-bold text-[#64748B] uppercase tracking-widest font-mono border-b border-[#E2E8F0] pb-2.5 flex items-center gap-2">
+            <Activity className="h-4 w-4 text-[#0D9488]" />
             <span>Clinical Observations</span>
           </h3>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+              <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                 Chief Complaint
               </label>
               <textarea
                 value={formData.chiefComplaint}
                 onChange={(e) => handleChange("chiefComplaint", e.target.value)}
+                onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                 placeholder="Describe patient's presenting symptoms or reasons for visit..."
                 rows={2}
-                className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                   Ear Findings (Otoscopy)
                 </label>
                 <textarea
                   value={formData.earFindings}
                   onChange={(e) => handleChange("earFindings", e.target.value)}
+                  onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                   placeholder="Ear canal, tympanic membrane observations..."
                   rows={3}
-                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                  className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                   Nose Findings (Rhinoscopy)
                 </label>
                 <textarea
                   value={formData.noseFindings}
                   onChange={(e) => handleChange("noseFindings", e.target.value)}
+                  onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                   placeholder="Nasal septum, turbinate mucosa observations..."
                   rows={3}
-                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                  className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                   Throat Findings (Laryngoscopy)
                 </label>
                 <textarea
                   value={formData.throatFindings}
                   onChange={(e) => handleChange("throatFindings", e.target.value)}
+                  onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                   placeholder="Oral cavity, tonsil, posterior pharyngeal wall..."
                   rows={3}
-                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                  className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                   Other / Neck Observations
                 </label>
                 <textarea
                   value={formData.otherFindings}
                   onChange={(e) => handleChange("otherFindings", e.target.value)}
+                  onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                   placeholder="Lymph nodes, general physical parameters..."
                   rows={3}
-                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                  className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
                 />
               </div>
             </div>
 
-            <div className="border-t border-[#151f33]/60 pt-4 space-y-4">
+            <div className="border-t border-[#E2E8F0] pt-4 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                   Clinical Diagnosis
                 </label>
                 <input
                   type="text"
                   value={formData.diagnosis}
                   onChange={(e) => handleChange("diagnosis", e.target.value)}
+                  onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                   placeholder="e.g. Acute Otitis Media (AOM), DNS..."
-                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                  className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                  <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                     Procedure Done
                   </label>
                   <input
                     type="text"
                     value={formData.procedureDone}
                     onChange={(e) => handleChange("procedureDone", e.target.value)}
+                    onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                     placeholder="e.g. Ear syringing, suction..."
-                    className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                    className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                  <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                     Follow-Up Date
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                      <Calendar className="h-4 w-4 text-zinc-500" />
+                      <Calendar className="h-4 w-4 text-[#94A3B8]" />
                     </div>
                     <input
                       type="date"
                       value={formData.followUpDate}
                       onChange={(e) => handleChange("followUpDate", e.target.value)}
-                      className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 rounded-xl px-4 py-2.5 pl-10 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a] [color-scheme:dark]"
+                      className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] rounded-xl px-4 py-2.5 pl-10 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                   Special Advice / Instructions
                 </label>
                 <textarea
                   value={formData.advice}
                   onChange={(e) => handleChange("advice", e.target.value)}
+                  onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                   placeholder="Rest instructions, dietary guidance, precautions..."
                   rows={2}
-                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                  className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
                 />
               </div>
             </div>
@@ -374,17 +422,17 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
         </div>
 
         {/* RIGHT COLUMN: Prescription medicines dynamic builder */}
-        <div className="bg-[#070b12] border border-[#151f33] rounded-2xl p-6 space-y-5">
-          <div className="flex items-center justify-between border-b border-[#151f33] pb-2.5">
-            <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-widest font-mono flex items-center gap-2">
-              <HeartPulse className="h-4 w-4 text-[#8b5cf6]" />
+        <div className="bg-white border border-[#E2E8F0] shadow-sm rounded-2xl p-6 space-y-5">
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+            <h3 className="text-xs font-bold text-[#64748B] uppercase tracking-widest font-mono flex items-center gap-2">
+              <HeartPulse className="h-4 w-4 text-[#0D9488]" />
               <span>Rx (Medication Prescriptions)</span>
             </h3>
             
             <button
               type="button"
               onClick={handleAddMedicine}
-              className="flex items-center gap-1 bg-[rgba(139,92,246,0.08)] border border-[rgba(139,92,246,0.15)] hover:bg-[rgba(139,92,246,0.15)] text-[#8b5cf6] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+              className="flex items-center gap-1 bg-teal-50 border border-teal-100/80 hover:bg-teal-100 text-[#0D9488] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Drug</span>
@@ -395,7 +443,7 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
             
             {/* Dynamic medicine rows list */}
             {medicines.length === 0 ? (
-              <div className="bg-[#0b1220]/20 border border-[#151f33]/40 rounded-xl p-8 text-center text-xs text-zinc-500 italic">
+              <div className="bg-slate-50 border border-[#E2E8F0] rounded-xl p-8 text-center text-xs text-[#64748B] italic">
                 No medications added yet. Click "Add Drug" to prescribe.
               </div>
             ) : (
@@ -406,7 +454,7 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
                   return (
                     <div 
                       key={index} 
-                      className="bg-[#0b1220]/30 border border-[#151f33] rounded-xl p-4 space-y-3 relative group"
+                      className="bg-slate-50/50 border border-[#E2E8F0] rounded-xl p-4 space-y-3 relative group"
                     >
                       {/* Delete button */}
                       <button
@@ -418,7 +466,7 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
                         <Trash2 className="h-4 w-4" />
                       </button>
 
-                      <span className="text-[10px] font-bold text-[#8b5cf6] font-mono uppercase block">
+                      <span className="text-[10px] font-bold text-[#0D9488] font-mono uppercase block">
                         Drug Row #{index + 1}
                       </span>
 
@@ -431,8 +479,9 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
                             type="text"
                             value={med.drugName}
                             onChange={(e) => handleMedicineChange(index, "drugName", e.target.value)}
+                            onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                             placeholder="e.g. Paracetamol, Amoxicillin..."
-                            className={`w-full bg-[#0b1220] border ${hasDrugError ? "border-red-500/40 focus:border-red-500" : "border-[#151f33] focus:border-[#8b5cf6]"} text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors`}
+                            className={`w-full bg-white border ${hasDrugError ? "border-red-300 focus:border-red-500" : "border-[#CBD5E1] focus:border-[#0D9488]"} text-[#334155] placeholder-[#94A3B8] rounded-lg px-3 py-1.5 text-xs outline-none transition-colors`}
                           />
                           {hasDrugError && (
                             <p className="text-[10px] text-red-400 font-semibold mt-1">{hasDrugError}</p>
@@ -447,8 +496,9 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
                             type="text"
                             value={med.dosage}
                             onChange={(e) => handleMedicineChange(index, "dosage", e.target.value)}
+                            onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                             placeholder="e.g. 500 mg, 5 ml..."
-                            className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
+                            className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
                           />
                         </div>
 
@@ -460,8 +510,9 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
                             type="text"
                             value={med.frequency}
                             onChange={(e) => handleMedicineChange(index, "frequency", e.target.value)}
+                            onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                             placeholder="e.g. 1-0-1, Once daily..."
-                            className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
+                            className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
                           />
                         </div>
 
@@ -473,8 +524,9 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
                             type="text"
                             value={med.duration}
                             onChange={(e) => handleMedicineChange(index, "duration", e.target.value)}
+                            onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                             placeholder="e.g. 5 days, 2 weeks..."
-                            className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
+                            className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
                           />
                         </div>
 
@@ -486,8 +538,9 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
                             type="text"
                             value={med.instructions}
                             onChange={(e) => handleMedicineChange(index, "instructions", e.target.value)}
+                            onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                             placeholder="e.g. After food, chewable..."
-                            className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
+                            className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-lg px-3 py-1.5 text-xs outline-none transition-colors"
                           />
                         </div>
                       </div>
@@ -497,23 +550,24 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
               </div>
             )}
 
-            <div className="border-t border-[#151f33]/60 pt-4 space-y-4">
+            <div className="border-t border-[#E2E8F0] pt-4 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-zinc-400 mb-1.5 font-sans">
+                <label className="block text-xs font-bold text-[#64748B] mb-1.5 font-sans">
                   Prescription Notes
                 </label>
                 <textarea
                   value={formData.prescriptionNotes}
                   onChange={(e) => handleChange("prescriptionNotes", e.target.value)}
+                  onKeyDown={(e) => handleAvroKeyDown(e, bengaliEnabled)}
                   placeholder="General notes on prescriptions, pharmacy instructions, or follow-ups..."
                   rows={3}
-                  className="w-full bg-[#0b1220] border border-[#151f33] focus:border-[#8b5cf6] text-zinc-100 placeholder-zinc-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-offset-[#04060a]"
+                  className="w-full bg-white border border-[#CBD5E1] focus:border-[#0D9488] text-[#334155] placeholder-[#94A3B8] rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:ring-1 focus:ring-[#0D9488]"
                 />
               </div>
 
               {/* Informative info banner for drug safety */}
-              <div className="bg-[#121c30]/20 border border-[#151f33] text-zinc-400 p-3.5 rounded-xl text-[11px] flex items-center gap-2">
-                <Info className="h-4 w-4 text-zinc-500 flex-shrink-0" />
+              <div className="bg-slate-50 border border-[#E2E8F0] text-[#64748B] p-3.5 rounded-xl text-[11px] flex items-center gap-2">
+                <Info className="h-4 w-4 text-[#94A3B8] flex-shrink-0" />
                 <span>
                   Please double-check patient allergies before writing prescriptions. Added items will generate print-ready prescription logs automatically.
                 </span>
@@ -529,7 +583,7 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
         <button
           type="button"
           onClick={() => router.push(`/patients/${patient.id}`)}
-          className="w-full sm:w-auto bg-[#121c30] hover:bg-[#152542] border border-[#151f33] text-zinc-300 py-3.5 px-8 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 cursor-pointer text-center"
+          className="w-full sm:w-auto bg-white hover:bg-slate-50 border border-[#CBD5E1] text-[#334155] py-3.5 px-8 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 cursor-pointer text-center shadow-sm"
         >
           Cancel & Exit
         </button>
@@ -537,7 +591,7 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
         <button
           type="submit"
           disabled={isSaving}
-          className="flex-1 w-full bg-[#8b5cf6] enabled:hover:bg-[#7c3aed] text-white py-3.5 px-6 rounded-xl font-bold text-sm tracking-wide shadow-[0_0_15px_rgba(139,92,246,0.15)] enabled:hover:shadow-[0_0_20px_rgba(139,92,246,0.35)] disabled:opacity-50 disabled:cursor-not-allowed enabled:cursor-pointer transition-all duration-300 flex items-center justify-center gap-2"
+          className="flex-1 w-full bg-[#0D9488] enabled:hover:bg-[#0F766E] text-white py-3.5 px-6 rounded-xl font-bold text-sm tracking-wide shadow-sm disabled:opacity-50 disabled:cursor-not-allowed enabled:cursor-pointer transition-all duration-300 flex items-center justify-center gap-2"
         >
           {isSaving ? (
             <>

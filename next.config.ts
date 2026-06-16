@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "20mb",
     },
   },
+  allowedDevOrigins: ["clinic.local", "*.local", "localhost:3000"],
 };
 
 export default nextConfig;

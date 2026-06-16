@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "sonner";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -41,10 +40,8 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
-        <ClerkProvider>
-          {children}
-          <Toaster theme="dark" closeButton richColors />
-        </ClerkProvider>
+        {children}
+        <Toaster closeButton richColors />
       </body>
     </html>
   );

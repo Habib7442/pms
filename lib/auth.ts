@@ -1,38 +1,42 @@
-import { auth } from "@clerk/nextjs/server";
-import { createAdminClient } from "./supabase/server";
+import { auth } from "@/auth";
+import { query } from "./db";
+import { cache } from "react";
 
 export interface DbStaff {
   id: string;
-  clerk_user_id: string;
+  email: string;
   full_name: string;
-  email: string | null;
   role: "admin" | "doctor" | "receptionist";
   is_active: boolean;
-  created_at: string;
-  updated_at: string;
+  created_at: Date;
+  updated_at: Date;
 }
 
 /**
- * Retrieves the database record for the currently signed-in Clerk user.
- * Runs on the server via adminClient.
+ * Retrieves the database record for the currently signed-in NextAuth user.
+ * Runs on the server via public connection pool.
+ * Memoized using React's cache to avoid duplicate queries within the same request lifecycle.
  */
-export async function getCurrentStaff(): Promise<DbStaff | null> {
-  const { userId } = await auth();
-  if (!userId) return null;
+export const getCurrentStaff = cache(async (): Promise<DbStaff | null> => {
+  const session = await auth();
+  if (!session?.user?.email) return null;
 
-  const adminClient = createAdminClient();
-  const { data, error } = await adminClient
-    .from("staff")
-    .select("*")
-    .eq("clerk_user_id", userId)
-    .single();
+  try {
+    const res = await query(
+      "SELECT id, email, full_name, role, is_active, created_at, updated_at FROM public.staff WHERE email = $1",
+      [session.user.email.toLowerCase().trim()]
+    );
 
-  if (error || !data) {
+    if (res.rows.length === 0) {
+      return null;
+    }
+
+    return res.rows[0] as DbStaff;
+  } catch (error) {
+    console.error("Error retrieving current staff record:", error);
     return null;
   }
-
-  return data as DbStaff;
-}
+});
 
 /**
  * Assures that the caller is authenticated as an active staff member.

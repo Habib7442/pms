@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SignOutButton } from "@clerk/nextjs";
+import { signOut } from "next-auth/react";
 import {
   Activity,
   LayoutDashboard,
   Users,
   UserSquare2,
   LogOut,
-  Settings,
-  HelpCircle,
-  User
+  User,
+  HelpCircle
 } from "lucide-react";
 import { DbStaff } from "@/lib/auth";
 
@@ -22,12 +21,13 @@ interface SidebarProps {
 /**
  * Premium Clinical Navigation Sidebar.
  * Automatically resolves active highlighting using Next.js client router hooks.
+ * Styled under the Light Clinical Teal theme.
  */
 export function Sidebar({ staff }: SidebarProps) {
   const pathname = usePathname();
 
   // Dynamically resolve active path highlighting based on pathname
-  let activePath: "dashboard" | "patients" | "staff" | "settings" | "" = "";
+  let activePath: "dashboard" | "patients" | "staff" | "settings" | "help" | "" = "";
   if (pathname === "/") {
     activePath = "dashboard";
   } else if (pathname.startsWith("/patients")) {
@@ -36,6 +36,8 @@ export function Sidebar({ staff }: SidebarProps) {
     activePath = "staff";
   } else if (pathname.startsWith("/settings")) {
     activePath = "settings";
+  } else if (pathname.startsWith("/help")) {
+    activePath = "help";
   }
 
   const menuItems = [
@@ -62,23 +64,34 @@ export function Sidebar({ staff }: SidebarProps) {
     },
   ];
 
+  const handleLogout = () => {
+    signOut({ callbackUrl: "/sign-in" });
+  };
+
   return (
-    <aside className="w-64 border-r border-[#151f33] bg-[#070b12] flex flex-col justify-between h-screen sticky top-0">
+    <aside className="w-64 border-r border-sidebar-border bg-sidebar flex flex-col justify-between h-screen sticky top-0 shadow-sm flex-shrink-0">
       <div className="flex flex-col">
-        {/* Top Branding Section - Aligned at h-20 to match Page Headers */}
-        <div className="h-20 flex items-center gap-3 px-6 border-b border-[#151f33]">
-          <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-[rgba(139,92,246,0.08)] border border-[rgba(139,92,246,0.15)] text-[#8b5cf6]">
-            <Activity className="h-4.5 w-4.5" />
+        {/* Top Branding Section */}
+        <Link 
+          href="/" 
+          className="h-20 flex items-center gap-3 px-6 border-b border-sidebar-border hover:bg-[#FAF7EC]/40 transition-colors"
+        >
+          <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-teal-50 border border-teal-100 overflow-hidden flex-shrink-0">
+            <img 
+              src="/header_logo.png" 
+              alt="ENT Clinic Silchar Logo" 
+              className="h-8 w-8 object-contain"
+            />
           </div>
-          <span className="font-bold tracking-tight text-zinc-100 text-sm font-sans uppercase">
+          <span className="font-bold tracking-tight text-[#0F172A] text-sm font-sans uppercase leading-tight">
             ENT Clinic Silchar
           </span>
-        </div>
+        </Link>
 
         {/* Navigation Menu */}
         <div className="p-4 space-y-6">
           <div>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-3 mb-3 font-mono">
+            <p className="text-[10px] font-extrabold text-[#473E2B] uppercase tracking-wider px-3 mb-3 font-mono">
               MENU
             </p>
             <nav className="space-y-1.5">
@@ -92,12 +105,13 @@ export function Sidebar({ staff }: SidebarProps) {
                     <Link
                       key={item.id}
                       href={item.href}
-                      className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold tracking-wide transition-all duration-200 ${isActive
-                          ? "bg-[rgba(139,92,246,0.08)] text-[#8b5cf6] border border-[rgba(139,92,246,0.15)]"
-                          : "text-zinc-400 hover:text-zinc-100 hover:bg-[#121c30]/50 border border-transparent"
-                        }`}
+                      className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold tracking-wide transition-all duration-200 border ${
+                        isActive
+                          ? "bg-[#F0FDFA] text-[#0D9488] border-[#CCFBF1]/40 shadow-xs"
+                          : "text-[#1E293B] hover:text-black hover:bg-[#FAF7EC]/55 border-transparent"
+                      }`}
                     >
-                      <Icon className={`h-4.5 w-4.5 ${isActive ? "text-[#8b5cf6]" : "text-zinc-500"}`} />
+                      <Icon className={`h-4.5 w-4.5 ${isActive ? "text-[#0D9488]" : "text-[#475569]"}`} />
                       <span>{item.name}</span>
                     </Link>
                   );
@@ -106,25 +120,30 @@ export function Sidebar({ staff }: SidebarProps) {
           </div>
 
           <div>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-3 mb-3 font-mono">
+            <p className="text-[10px] font-extrabold text-[#473E2B] uppercase tracking-wider px-3 mb-3 font-mono">
               GENERAL
             </p>
             <nav className="space-y-1.5">
               <Link
                 href="/settings"
-                className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold tracking-wide transition-all duration-200 ${activePath === "settings"
-                    ? "bg-[rgba(139,92,246,0.08)] text-[#8b5cf6] border border-[rgba(139,92,246,0.15)]"
-                    : "text-zinc-400 hover:text-zinc-100 hover:bg-[#121c30]/50 border border-transparent"
-                  }`}
+                className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold tracking-wide transition-all duration-200 border ${
+                  activePath === "settings"
+                    ? "bg-[#F0FDFA] text-[#0D9488] border-[#CCFBF1]/40 shadow-xs"
+                    : "text-[#1E293B] hover:text-black hover:bg-[#FAF7EC]/55 border-transparent"
+                }`}
               >
-                <User className={`h-4.5 w-4.5 ${activePath === "settings" ? "text-[#8b5cf6]" : "text-zinc-500"}`} />
+                <User className={`h-4.5 w-4.5 ${activePath === "settings" ? "text-[#0D9488]" : "text-[#475569]"}`} />
                 <span>My Profile</span>
               </Link>
               <Link
                 href="/help"
-                className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold tracking-wide text-zinc-400 hover:text-zinc-100 hover:bg-[#121c30]/50 border border-transparent transition-all duration-200"
+                className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold tracking-wide transition-all duration-200 border ${
+                  activePath === "help"
+                    ? "bg-[#F0FDFA] text-[#0D9488] border-[#CCFBF1]/40 shadow-xs"
+                    : "text-[#1E293B] hover:text-black hover:bg-[#FAF7EC]/55 border-transparent"
+                }`}
               >
-                <HelpCircle className="h-4.5 w-4.5 text-zinc-500" />
+                <HelpCircle className={`h-4.5 w-4.5 ${activePath === "help" ? "text-[#0D9488]" : "text-[#475569]"}`} />
                 <span>Help Support</span>
               </Link>
             </nav>
@@ -133,13 +152,14 @@ export function Sidebar({ staff }: SidebarProps) {
       </div>
 
       {/* Logout Gated Block */}
-      <div className="p-4 border-t border-[#151f33] bg-[#0b1220]/50">
-        <SignOutButton>
-          <button className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold tracking-wide text-red-400 hover:text-red-300 hover:bg-red-950/20 w-full transition-all duration-200 text-left cursor-pointer border border-transparent">
-            <LogOut className="h-4.5 w-4.5 text-red-400" />
-            <span>Logout</span>
-          </button>
-        </SignOutButton>
+      <div className="p-4 border-t border-sidebar-border bg-background">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold tracking-wide text-red-600 hover:text-red-700 hover:bg-red-50/50 w-full transition-all duration-200 text-left cursor-pointer border border-transparent"
+        >
+          <LogOut className="h-4.5 w-4.5 text-red-600" />
+          <span>Logout</span>
+        </button>
       </div>
     </aside>
   );
