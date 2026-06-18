@@ -10,7 +10,7 @@ export const pool =
     connectionString: process.env.DATABASE_URL,
     max: 20, // max connections in pool
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 2000,
+    connectionTimeoutMillis: 10000,
   });
 
 if (process.env.NODE_ENV !== "production") {

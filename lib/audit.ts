@@ -16,12 +16,20 @@ export async function writeAuditLog(
       INSERT INTO public.audit_log (actor_staff_id, action, entity_type, entity_id, metadata)
       VALUES ($1, $2, $3, $4, $5)
     `;
+    let metadataJson: string;
+    try {
+      metadataJson = JSON.stringify(metadata);
+    } catch (jsonError) {
+      console.error("Failed to serialize audit metadata:", jsonError);
+      metadataJson = JSON.stringify({ error: "Serialization failed", message: (jsonError as Error).message });
+    }
+
     const params = [
       actorStaffId,
       action,
       entityType,
       entityId,
-      JSON.stringify(metadata),
+      metadataJson,
     ];
     await query(text, params);
   } catch (error: any) {

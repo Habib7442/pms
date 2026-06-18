@@ -30,7 +30,7 @@ export default async function AppLayout({
     name: staff.full_name,
     email: staff.email,
     role: staff.role,
-    mustChangePassword: false, // default fallback
+    mustChangePassword: staff.must_change_password ?? false,
   };
 
   return (

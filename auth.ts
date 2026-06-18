@@ -32,6 +32,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
           if (res.rows.length === 0) {
             console.log("Authorize failed: Email not found in staff table:", email);
+            // Perform dummy verification to normalize timing and mitigate user enumeration
+            const DUMMY_HASH = "$argon2id$v=19$m=4096,t=3,p=1$6DjdqLGv4iJfyvTOJlK5GQ$BHzh0jrdmcw+Ua5zjV0VNcoN9f21liVPxy2RD91umkk";
+            await verifyPassword(password, DUMMY_HASH);
             throw new Error("Invalid email or password");
           }
 

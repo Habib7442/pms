@@ -6,7 +6,7 @@ create extension if not exists pg_trgm;
 -- 1. staff: mirrors Credentials identity properties and holds verified clinical roles
 create table if not exists public.staff (
   id            uuid primary key default gen_random_uuid(),
-  clerk_user_id text unique not null,
+  clerk_user_id text unique, -- Deprecated (formerly Clerk auth)
   full_name     text not null default '',
   email         text,
   role          text not null default 'receptionist'
@@ -102,7 +102,6 @@ create table if not exists public.patient_files (
 -- 8. audit_log: append-only security logs
 create table if not exists public.audit_log (
   id             bigint generated always as identity primary key,
-  actor_clerk_id text,
   actor_staff_id uuid references public.staff(id) on delete set null,
   action         text not null,
   entity_type    text,

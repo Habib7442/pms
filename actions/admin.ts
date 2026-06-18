@@ -202,18 +202,18 @@ export async function createStaffUser(
     const insertRes = await query(
       `INSERT INTO public.staff (clerk_user_id, full_name, email, role, is_active, password_hash, must_change_password)
        VALUES ($1, $2, $3, $4, true, $5, false)
-       RETURNING id`,
+       RETURNING id, created_at, updated_at`,
       [clerkUserId, fullName, email.toLowerCase().trim(), role, passwordHash]
     );
 
-    const newStaffId = insertRes.rows[0].id;
+    const newStaff = insertRes.rows[0];
 
     // Write to audit log
     await writeAuditLog(
       admin.id,
       "staff.create",
       "staff",
-      newStaffId,
+      newStaff.id,
       {
         email,
         full_name: fullName,
@@ -222,7 +222,17 @@ export async function createStaffUser(
     );
 
     revalidatePath("/admin/staff");
-    return { success: true, data: { id: newStaffId, fullName, email, role } };
+    return {
+      success: true,
+      data: {
+        id: newStaff.id,
+        fullName,
+        email,
+        role,
+        createdAt: newStaff.created_at.toISOString(),
+        updatedAt: newStaff.updated_at.toISOString()
+      }
+    };
   } catch (error: any) {
     console.error("Error creating staff user:", error);
     return {

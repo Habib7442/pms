@@ -8,6 +8,7 @@ export interface DbStaff {
   full_name: string;
   role: "admin" | "doctor" | "receptionist";
   is_active: boolean;
+  must_change_password: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -23,7 +24,7 @@ export const getCurrentStaff = cache(async (): Promise<DbStaff | null> => {
 
   try {
     const res = await query(
-      "SELECT id, email, full_name, role, is_active, created_at, updated_at FROM public.staff WHERE email = $1",
+      "SELECT id, email, full_name, role, is_active, must_change_password, created_at, updated_at FROM public.staff WHERE email = $1",
       [session.user.email.toLowerCase().trim()]
     );
 

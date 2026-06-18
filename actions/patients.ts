@@ -472,10 +472,11 @@ export async function recordVisit(
   patientId: string,
   data: VisitInsertInput
 ): Promise<{ success: boolean; error?: string }> {
+  // 1. Enforce active Doctor or Admin authentication
+  const staff = await requireRole(["admin", "doctor"]);
+
   const pgClient = await pool.connect();
   try {
-    // 1. Enforce active Doctor or Admin authentication
-    const staff = await requireRole(["admin", "doctor"]);
 
     // 2. Validate input schemas
     const validated = visitInsertSchema.safeParse(data);
@@ -793,10 +794,11 @@ export async function updateVisit(
   visitId: string,
   data: VisitInsertInput
 ): Promise<{ success: boolean; error?: string }> {
+  // 1. Enforce active Doctor or Admin session
+  const staff = await requireRole(["admin", "doctor"]);
+
   const pgClient = await pool.connect();
   try {
-    // 1. Enforce active Doctor or Admin session
-    const staff = await requireRole(["admin", "doctor"]);
 
     // 2. Validate input schemas
     const validated = visitInsertSchema.safeParse(data);

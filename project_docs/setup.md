@@ -166,9 +166,20 @@ This is not optional — one drive failure could wipe every record.
 
 Create the backup folder on a different drive from the files:
 New-Item -ItemType Directory -Force -Path "E:\ENTBackups\files"
-Create C:\ent-clinic\backup.ps1:
+> [!CAUTION]
+> **Security Warning: Plaintext Password Exposure**
+> Storing the database password in plaintext inside `backup.ps1` is a security risk. To secure this backup script, apply the following mitigations:
+> 1. **Use a `.pgpass` file (Recommended)**: Create a PostgreSQL connection configuration file at `%APPDATA%\postgresql\pgpass.conf` (for Windows) containing:
+>    `localhost:5432:entclinic:entapp:YOUR_DB_PASSWORD`
+>    Set permissions so only the owner can read/write it. Once configured, you can delete the `$env:PGPASSWORD` line entirely from the script.
+> 2. **Restrict File Permissions**: Apply NTFS Access Control Lists (ACLs) to `backup.ps1` to ensure only the local `Administrator` and `SYSTEM` accounts have read access.
+> 3. **Full Disk Encryption**: Ensure BitLocker volume encryption is enabled on the drives storing the script and backups (see Phase 15).
+
+Create `C:\ent-clinic\backup.ps1`:
+```powershell
 $stamp  = Get-Date -Format 'yyyy-MM-dd_HHmm'
 $backup = 'E:\ENTBackups'
+# Set password for pg_dump connection (delete this line if using pgpass.conf file)
 $env:PGPASSWORD = 'YOUR_DB_PASSWORD'
 
 # 1) Database dump
@@ -181,13 +192,19 @@ robocopy 'D:\ENTClinicFiles' "$backup\files" /MIR /R:1 /W:1
 Get-ChildItem "$backup\db-*.dump" |
   Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
   Remove-Item -Force
-Schedule it nightly at 10 PM (run as admin):
-schtasks /Create /TN "ENT Clinic Backup" /TR "powershell -ExecutionPolicy Bypass -File C:\ent-clinic\backup.ps1" /SC DAILY /ST 22:00 /RL HIGHEST /RU SYSTEM
-Run it once now to confirm it works:
-powershell -ExecutionPolicy Bypass -File C:\ent-clinic\backup.ps1
-✅ Check: E:\ENTBackups contains a db-*.dump and a files copy.
+```
 
-Best practice: keep a second external drive and swap it weekly to store off-site (e.g. at home). Protect backup.ps1 since it contains the DB password (restrict the folder, or use a PostgreSQL .pgpass file instead).
+Schedule it nightly at 10 PM (run as admin):
+```cmd
+schtasks /Create /TN "ENT Clinic Backup" /TR "powershell -ExecutionPolicy Bypass -File C:\ent-clinic\backup.ps1" /SC DAILY /ST 22:00 /RL HIGHEST /RU SYSTEM
+```
+Run it once now to confirm it works:
+```cmd
+powershell -ExecutionPolicy Bypass -File C:\ent-clinic\backup.ps1
+```
+✅ Check: `E:\ENTBackups` contains a `db-*.dump` and a `files` copy.
+
+Best practice: keep a second external drive and swap it weekly to store off-site (e.g. at home). Secure the backup credentials and restrict folder view permissions.
 
 Phase 15 — Turn on disk encryption (10 min)
 Encrypt the host and the backup drive so a lost/stolen disk isn't a data breach.

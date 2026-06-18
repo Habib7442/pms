@@ -155,3 +155,17 @@
 header {
   background-color: var(--background) !important;
 }
+
+/* Custom utility classes to support legacy decimal-based Tailwind utility sizes under Tailwind CSS v4 */
+.h-4\.5 {
+  height: 1.125rem; /* 18px */
+}
+.w-4\.5 {
+  width: 1.125rem; /* 18px */
+}
+.h-5\.5 {
+  height: 1.375rem; /* 22px */
+}
+.w-5\.5 {
+  width: 1.375rem; /* 22px */
+}

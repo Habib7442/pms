@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toggleStaffStatus, updateStaffRole, createStaffUser, resetStaffPassword } from "@/actions/admin";
 import { ShieldCheck, UserX, UserCheck, Loader2, Plus, KeyRound, X, AlertCircle } from "lucide-react";
 import { DbStaff } from "@/lib/auth";
@@ -11,6 +12,7 @@ interface StaffTableProps {
 }
 
 export function StaffTable({ initialStaff, currentAdminId }: StaffTableProps) {
+  const router = useRouter();
   const [staffList, setStaffList] = useState<DbStaff[]>(initialStaff);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
@@ -91,8 +93,9 @@ export function StaffTable({ initialStaff, currentAdminId }: StaffTableProps) {
           full_name: res.data.fullName,
           role: res.data.role,
           is_active: true,
-          created_at: new Date(),
-          updated_at: new Date(),
+          must_change_password: false,
+          created_at: new Date(res.data.createdAt),
+          updated_at: new Date(res.data.updatedAt),
         };
         setStaffList((prev) => [newStaff, ...prev]);
         
@@ -102,6 +105,7 @@ export function StaffTable({ initialStaff, currentAdminId }: StaffTableProps) {
         setAddRole("receptionist");
         setAddPassword("");
         setIsAddModalOpen(false);
+        router.refresh();
       }
     } catch (err: any) {
       setAddModalError(err?.message || "An unexpected error occurred.");

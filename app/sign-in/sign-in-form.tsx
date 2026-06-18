@@ -8,7 +8,10 @@ import { Activity, Loader2 } from "lucide-react";
 function SignInFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/";
+  const rawCallbackUrl = searchParams.get("callbackUrl") || "/";
+  const callbackUrl = rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
+    ? rawCallbackUrl
+    : "/";
   const errorParam = searchParams.get("error");
 
   const [email, setEmail] = useState("");

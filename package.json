@@ -9,7 +9,6 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@clerk/nextjs": "^7.4.2",
     "@node-rs/argon2": "^2.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

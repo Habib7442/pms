@@ -4,9 +4,9 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: "20mb",
+      allowedOrigins: ["clinic.local", "*.local", "localhost:3000"],
     },
   },
-  allowedDevOrigins: ["clinic.local", "*.local", "localhost:3000"],
 };
 
 export default nextConfig;

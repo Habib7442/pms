@@ -1,8 +1,8 @@
-import fs from "fs";
+import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 
-const FILE_STORAGE_DIR = process.env.FILE_STORAGE_DIR || "D:/ENTClinicFiles";
+const FILE_STORAGE_DIR = process.env.FILE_STORAGE_DIR || path.join(process.cwd(), "data", "files");
 const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15MB
 
 const ALLOWED_MIME_TYPES = [
@@ -51,10 +51,8 @@ export async function saveFileLocal(
     const relativeDir = path.join("patient", patientId, year);
     const absoluteDir = path.join(FILE_STORAGE_DIR, relativeDir);
 
-    // Synchronously create directory tree if missing
-    if (!fs.existsSync(absoluteDir)) {
-      fs.mkdirSync(absoluteDir, { recursive: true });
-    }
+    // Asynchronously create directory tree if missing
+    await fs.mkdir(absoluteDir, { recursive: true });
 
     // 4. Create collision-safe safe name
     const fileUuid = crypto.randomUUID();
@@ -63,10 +61,12 @@ export async function saveFileLocal(
     const relativePath = path.join(relativeDir, uniqueFileName);
     const absolutePath = path.join(FILE_STORAGE_DIR, relativePath);
 
-    // 5. Convert and write bytes
+    // 5. Convert and write bytes atomically via temp file
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    fs.writeFileSync(absolutePath, buffer);
+    const tempPath = absolutePath + ".tmp";
+    await fs.writeFile(tempPath, buffer);
+    await fs.rename(tempPath, absolutePath);
 
     return {
       success: true,
@@ -84,18 +84,27 @@ export async function saveFileLocal(
   }
 }
 
+function validatePathSafety(relativePath: string): string {
+  const absolutePath = path.resolve(FILE_STORAGE_DIR, relativePath);
+  const normalizedBase = path.resolve(FILE_STORAGE_DIR);
+  if (!absolutePath.startsWith(normalizedBase + path.sep) && absolutePath !== normalizedBase) {
+    throw new Error("Invalid file path: path traversal detected");
+  }
+  return absolutePath;
+}
+
 /**
  * Deletes a file from the local disk using its relative database path.
  */
 export async function deleteFileLocal(relativePath: string): Promise<boolean> {
   try {
-    const absolutePath = path.join(FILE_STORAGE_DIR, relativePath);
-    if (fs.existsSync(absolutePath)) {
-      fs.unlinkSync(absolutePath);
-      return true;
-    }
-    return false;
+    const absolutePath = validatePathSafety(relativePath);
+    await fs.unlink(absolutePath);
+    return true;
   } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false;
+    }
     console.error("Failed to delete local file from disk:", err);
     return false;
   }
@@ -105,5 +114,5 @@ export async function deleteFileLocal(relativePath: string): Promise<boolean> {
  * Resolves the absolute path on disk for a stored relative path.
  */
 export function getAbsoluteFilePath(relativePath: string): string {
-  return path.join(FILE_STORAGE_DIR, relativePath);
+  return validatePathSafety(relativePath);
 }
