@@ -17,10 +17,11 @@ import {
   Info,
   Calendar
 } from "lucide-react";
-import { recordVisit } from "@/actions/patients";
+import { recordVisit, updateVisit } from "@/actions/patients";
 import { visitInsertSchema } from "@/lib/validators";
 import { DbStaff } from "@/lib/auth";
 import { toast } from "sonner";
+import { ObservationImages, SavedImage, useObservationImages } from "../observation-images";
 
 interface MedicineItem {
   drugName: string;
@@ -29,6 +30,8 @@ interface MedicineItem {
   duration: string;
   instructions: string;
 }
+
+const NO_SAVED_IMAGES: SavedImage[] = [];
 
 interface NewVisitFormProps {
   patient: any;
@@ -59,6 +62,9 @@ export function NewVisitForm({ patient, staff }: NewVisitFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [bengaliEnabled, setBengaliEnabled] = useState(false);
+  // Set once the visit is stored, so retrying after a failed image upload does not create a second visit
+  const [savedVisitId, setSavedVisitId] = useState<string | null>(null);
+  const { saveImages, ...observationImages } = useObservationImages(patient.id, NO_SAVED_IMAGES, isSaving);
 
   // Listen for Ctrl+M shortcut to toggle Bengali typing state
   useEffect(() => {
@@ -173,8 +179,23 @@ export function NewVisitForm({ patient, staff }: NewVisitFormProps) {
 
     setIsSaving(true);
     try {
-      const result = await recordVisit(patient.id, payload);
-      if (result.success) {
+      let visitId = savedVisitId;
+      let result: { success: boolean; error?: string };
+      if (visitId) {
+        result = await updateVisit(visitId, payload);
+      } else {
+        const created = await recordVisit(patient.id, payload);
+        visitId = created.visitId ?? null;
+        setSavedVisitId(visitId);
+        result = created;
+      }
+
+      if (result.success && visitId) {
+        const imageError = await saveImages(visitId);
+        if (imageError) {
+          setErrorMessage(`The visit was saved, but an image was not: ${imageError} Press save to try again.`);
+          return;
+        }
         toast.success("Clinical visit recorded successfully!");
         router.push(`/patients/${patient.id}`);
         router.refresh();
@@ -347,6 +368,8 @@ export function NewVisitForm({ patient, staff }: NewVisitFormProps) {
                 />
               </div>
             </div>
+
+            <ObservationImages {...observationImages} disabled={isSaving} />
 
             <div className="border-t border-[#E2E8F0] pt-4 space-y-4">
               <div>

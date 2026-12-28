@@ -22,7 +22,7 @@ export async function GET(
 
     // Verify staff is active in the local PostgreSQL mirror
     const staffRes = await query(
-      "SELECT id, is_active FROM public.staff WHERE id = $1",
+      "SELECT id, role, is_active FROM public.staff WHERE id = $1",
       [session.user.id]
     );
 
@@ -34,7 +34,7 @@ export async function GET(
 
     // 2. Fetch target file record from Postgres
     const fileRes = await query(
-      "SELECT id, patient_id, storage_path, file_name, mime_type FROM public.patient_files WHERE id = $1",
+      "SELECT id, patient_id, storage_path, file_name, mime_type, category FROM public.patient_files WHERE id = $1",
       [fileId]
     );
 
@@ -43,6 +43,11 @@ export async function GET(
     }
 
     const fileRecord = fileRes.rows[0];
+
+    // Observation images are clinical content, which receptionists may not view
+    if (fileRecord.category === "observation" && !["admin", "doctor"].includes(staffRes.rows[0].role)) {
+      return new NextResponse("Forbidden", { status: 403 });
+    }
 
     // 3. Resolve disk path and check file existence
     const absolutePath = getAbsoluteFilePath(fileRecord.storage_path);

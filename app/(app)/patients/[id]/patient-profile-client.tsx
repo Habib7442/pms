@@ -105,11 +105,26 @@ export function PatientProfileClient({ patient, staff }: PatientProfileClientPro
   // 2. Prescription physical printing handler
   const handlePrint = (visit: any) => {
     setPrintingVisit(visit);
-    // Let state register before firing print sheet
-    setTimeout(() => {
+    // Let the print sheet render, then wait for its images so they are not missing on paper
+    setTimeout(async () => {
+      const images = Array.from(document.querySelectorAll<HTMLImageElement>(".print-sheet img"));
+      const loaded = Promise.all(images.map((img) => img.decode().then(() => true, () => false)));
+      const timeout = new Promise<boolean[]>((resolve) => setTimeout(() => resolve([false]), 10000));
+      const results = await Promise.race([loaded, timeout]);
+      if (results.includes(false)) {
+        toast.error("Some images could not be loaded, so nothing was printed. Please try again.");
+        return;
+      }
       window.print();
     }, 150);
   };
+
+  // Files arrive newest first; print images in the order they were pasted
+  const printingImages = printingVisit
+    ? (patient.patient_files ?? [])
+        .filter((f: any) => f.visit_id === printingVisit.id && f.category === "observation")
+        .reverse()
+    : [];
 
   const hasAllergies = patient.allergies && patient.allergies.trim().length > 0;
 
@@ -570,6 +585,19 @@ export function PatientProfileClient({ patient, staff }: PatientProfileClientPro
                   </div>
                 )}
 
+                {printingImages.length > 0 && (
+                  <div className={`grid gap-2 pt-2 ${printingImages.length > 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+                    {printingImages.map((image: any, index: number) => (
+                      <img
+                        key={image.id}
+                        src={`/api/files/${image.id}`}
+                        alt={`Observation image ${index + 1}`}
+                        className="w-full max-h-[40mm] object-contain"
+                      />
+                    ))}
+                  </div>
+                )}
+
                 {printingVisit.diagnosis && (
                   <div className="pt-2">
                     <h4 className="text-[10px] font-bold text-black border-b border-black pb-0.5 mb-1.5 inline-block uppercase tracking-wider">
@@ -790,7 +818,7 @@ function VisitCard({
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
 
           {/* Print button shortcut */}
-          {hasRx && (
+          {(hasRx || attachedFiles.some((file) => file.category === "observation")) && (
             <button
               onClick={() => onPrint(visit)}
               className="flex items-center gap-1.5 bg-white border border-[#E2E8F0] hover:border-[#0D9488]/40 hover:text-[#0D9488] text-[#334155] px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer"

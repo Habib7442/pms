@@ -48,7 +48,7 @@ There is no `middleware.ts` or `proxy.ts`. Every page, action and route must do 
 *   **patients**: Demographics, allergies, unique `registration_no`.
 *   **visits**: ENT findings, diagnosis, advice, follow-up date.
 *   **prescriptions** & **prescription_items**: Medicines linked to a visit.
-*   **patient_files**: File metadata, optionally linked to a visit.
+*   **patient_files**: File metadata, optionally linked to a visit. Category `observation` marks images pasted into a visit: doctor/admin only, always linked to a visit, printed on the Rx.
 *   **audit_log**: Record of sensitive actions.
 *   **reg_counters**: Per-year counter behind `next_registration_no()`.
 
@@ -77,7 +77,7 @@ There is no `middleware.ts` or `proxy.ts`. Every page, action and route must do 
 | :--- | :--- | :--- | :--- |
 | Search, register, edit demographics | Yes | Yes | Yes |
 | Read or write visits and prescriptions | Yes | Yes | No (visit IDs and dates only) |
-| Upload and view files | Yes | Yes | Yes |
+| Upload and view files | Yes | Yes | Yes, except observation images |
 | Delete files | Any | Own uploads | Own uploads |
 | Manage staff | Yes | No | No |
 

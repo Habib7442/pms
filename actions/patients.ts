@@ -279,8 +279,9 @@ export async function getPatientDetail(
       FROM public.patient_files f
       LEFT JOIN public.staff s ON f.uploaded_by = s.id
       WHERE f.patient_id = $1
+        AND ($2 OR f.category <> 'observation')
       ORDER BY f.created_at DESC
-    `, [id]);
+    `, [id, canViewClinical]);
 
     // 6. Map prescriptions to visits
     const rxMap = new Map();
@@ -485,7 +486,7 @@ export async function updatePatient(
 export async function recordVisit(
   patientId: string,
   data: VisitInsertInput
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; visitId?: string; error?: string }> {
   // 1. Enforce active Doctor or Admin authentication
   const staff = await requireRole(["admin", "doctor"]);
 
@@ -594,7 +595,7 @@ export async function recordVisit(
     // 6. Refresh cached timeline views
     revalidatePath(`/patients/${patientId}`);
 
-    return { success: true };
+    return { success: true, visitId: newVisitId };
   } catch (error: any) {
     console.error("Exception in recordVisit Server Action:", error.message);
     await pgClient.query("ROLLBACK");
@@ -631,9 +632,19 @@ export async function uploadPatientFile(
     }
 
     // Validate report categories
-    const validCategories = ["report", "scan", "audiometry", "prescription", "other"];
+    const validCategories = ["report", "scan", "audiometry", "prescription", "observation", "other"];
     if (!validCategories.includes(category)) {
       return { success: false, error: "Invalid report category specified" };
+    }
+
+    // Observation images are clinical content: doctors and admins only, always tied to a visit
+    if (category === "observation") {
+      if (staff.role !== "admin" && staff.role !== "doctor") {
+        return { success: false, error: "Forbidden: Only doctors and admins can add observation images" };
+      }
+      if (!visitId || !file.type.startsWith("image/")) {
+        return { success: false, error: "Observation images must be image files linked to a consultation" };
+      }
     }
 
     // Validate visitId format if provided

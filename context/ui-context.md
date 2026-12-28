@@ -56,4 +56,4 @@ Visit forms have a Bengali toggle (Ctrl+M). Words are converted on Space, Enter 
 
 ## Print
 
-Prescriptions print on A4 through the `.print-sheet` rules in `globals.css`; everything else is hidden. The letterhead markup is in `patient-profile-client.tsx`, with logos in `public/`.
+Prescriptions print on A4 through the `.print-sheet` rules in `globals.css`; everything else is hidden. The letterhead markup is in `patient-profile-client.tsx`, with logos in `public/`. Observation images print in the left column under the findings (up to four per visit); printing waits for them to load.

@@ -20,6 +20,7 @@ import { updateVisit } from "@/actions/patients";
 import { visitInsertSchema } from "@/lib/validators";
 import { DbStaff } from "@/lib/auth";
 import { toast } from "sonner";
+import { ObservationImages, SavedImage, useObservationImages } from "../../observation-images";
 
 interface MedicineItem {
   drugName: string;
@@ -67,6 +68,17 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [bengaliEnabled, setBengaliEnabled] = useState(false);
+
+  // Files arrive newest first; show images in the order they were pasted
+  const savedImages: SavedImage[] = (patient.patient_files ?? [])
+    .filter((file: any) => file.visit_id === visit.id && file.category === "observation")
+    .map((file: any) => ({
+      id: file.id,
+      file_name: file.file_name,
+      canDelete: staff.role === "admin" || file.uploaded_by === staff.id,
+    }))
+    .reverse();
+  const { saveImages, ...observationImages } = useObservationImages(patient.id, savedImages, isSaving);
 
   // Listen for Ctrl+M shortcut to toggle Bengali typing state
   useEffect(() => {
@@ -183,6 +195,11 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
     try {
       const result = await updateVisit(visit.id, payload);
       if (result.success) {
+        const imageError = await saveImages(visit.id);
+        if (imageError) {
+          setErrorMessage(`The visit was saved, but an image change was not: ${imageError} Press update to try again.`);
+          return;
+        }
         toast.success("Clinical visit updated successfully!");
         router.push(`/patients/${patient.id}`);
         router.refresh();
@@ -355,6 +372,8 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
                 />
               </div>
             </div>
+
+            <ObservationImages {...observationImages} disabled={isSaving} />
 
             <div className="border-t border-[#E2E8F0] pt-4 space-y-4">
               <div>

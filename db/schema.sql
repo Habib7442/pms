@@ -93,11 +93,16 @@ create table if not exists public.patient_files (
   file_name    text not null,
   mime_type    text,
   category     text not null default 'other'
-                 check (category in ('report', 'scan', 'audiometry', 'prescription', 'other')),
+                 check (category in ('report', 'scan', 'audiometry', 'prescription', 'observation', 'other')),
   file_size    bigint,
   uploaded_by  uuid references public.staff(id) on delete set null,
   created_at   timestamptz not null default now()
 );
+
+-- Bring databases created before the 'observation' category up to date
+alter table public.patient_files drop constraint if exists patient_files_category_check;
+alter table public.patient_files add constraint patient_files_category_check
+  check (category in ('report', 'scan', 'audiometry', 'prescription', 'observation', 'other'));
 
 -- 8. audit_log: append-only security logs
 create table if not exists public.audit_log (
