@@ -1,6 +1,8 @@
 import { requireStaff } from "@/lib/auth";
 import { getRecentPatients } from "@/actions/patients";
 import { PatientsSearchClient } from "./search-client";
+import { DEMO_MODE } from "@/lib/demo/config";
+import { DemoPatientSearch } from "@/components/demo/demo-pages";
 
 export const metadata = {
   title: "Patient Search | ENT Clinic Silchar",
@@ -12,7 +14,7 @@ export default async function PatientsPage() {
   const staff = await requireStaff();
 
   // 2. Pre-fetch initial recent patients on the server
-  const recentResult = await getRecentPatients();
+  const recentResult = DEMO_MODE ? { success: true, data: [] } : await getRecentPatients();
   const initialPatients = recentResult.success ? (recentResult.data ?? []) : [];
 
   return (
@@ -40,7 +42,11 @@ export default async function PatientsPage() {
 
       {/* Main Panel Content */}
       <main className="flex-1 p-8 max-w-7xl w-full mx-auto space-y-8">
-        <PatientsSearchClient initialPatients={initialPatients} staff={staff} />
+        {DEMO_MODE ? (
+          <DemoPatientSearch staff={staff} />
+        ) : (
+          <PatientsSearchClient initialPatients={initialPatients} staff={staff} />
+        )}
       </main>
     </div>
   );

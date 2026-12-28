@@ -15,7 +15,8 @@ import {
   Users,
   Compass
 } from "lucide-react";
-import { PatientSearchResult, searchPatients } from "@/actions/patients";
+import type { PatientSearchResult } from "@/actions/patients";
+import { searchPatients } from "@/lib/client-actions";
 import { DbStaff } from "@/lib/auth";
 
 interface PatientsSearchClientProps {

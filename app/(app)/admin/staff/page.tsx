@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { StaffTable } from "./staff-table";
 import { Users, ShieldAlert, Activity, UserCheck } from "lucide-react";
 import { DbStaff } from "@/lib/auth";
+import { DEMO_MODE } from "@/lib/demo/config";
 
 export default async function AdminStaffPage() {
   // 1. Strict Server-Side Access Control (Admin only)
@@ -11,7 +12,9 @@ export default async function AdminStaffPage() {
   // 2. Fetch all staff members from the local database pool
   let staffList: DbStaff[] = [];
   let errorMsg = null;
-  try {
+  if (DEMO_MODE) {
+    staffList = [admin];
+  } else try {
     const res = await query(`
       SELECT id, email, full_name, role, is_active, created_at, updated_at 
       FROM public.staff 

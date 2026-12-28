@@ -85,6 +85,14 @@ There is no `middleware.ts` or `proxy.ts`. Every page, action and route must do 
 
 All are server-only: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`, `FILE_STORAGE_DIR`.
 
+## Demo Mode
+
+Setting `NEXT_PUBLIC_DEMO_MODE=true` at build time gives a version that needs no database, for showing the app on Vercel. Never set it on the clinic installation.
+
+- **Login**: one admin account from `DEMO_EMAIL` and `DEMO_PASSWORD`. `AUTH_SECRET` is also required.
+- **Data**: fictional sample records in the browser's local storage (`lib/demo/store.ts`), about 5 MB. Nothing is sent to the server, so each browser has its own data.
+- **Code**: client components import actions from `lib/client-actions.ts`, which picks the server actions or `lib/demo/actions.ts`. Server pages render `components/demo/demo-pages.tsx` in demo mode. A new action used by a client component needs an entry in both files.
+
 ## Invariants
 
 1.  **Check roles on the server**: Every action, page and route calls `requireStaff` or `requireRole` (or an equivalent active-staff check) before touching data.

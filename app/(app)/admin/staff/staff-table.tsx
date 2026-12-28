@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toggleStaffStatus, updateStaffRole, createStaffUser, resetStaffPassword } from "@/actions/admin";
+import { toggleStaffStatus, updateStaffRole, createStaffUser, resetStaffPassword } from "@/lib/client-actions";
 import { ShieldCheck, UserX, UserCheck, Loader2, Plus, KeyRound, X, AlertCircle } from "lucide-react";
 import { DbStaff } from "@/lib/auth";
 

@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentStaff } from "@/lib/auth";
 import { Sidebar } from "@/components/sidebar";
 import { AuthStoreInitializer } from "@/components/auth-store-initializer";
+import { DEMO_MODE } from "@/lib/demo/config";
+import { DemoBanner } from "@/components/demo/demo-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +45,7 @@ export default async function AppLayout({
 
       {/* Right Content Panel */}
       <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#F8FAFC]">
+        {DEMO_MODE && <DemoBanner />}
         {children}
       </div>
     </div>

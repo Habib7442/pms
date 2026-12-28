@@ -12,6 +12,8 @@ import {
   ShieldCheck
 } from "lucide-react";
 import Link from "next/link";
+import { DEMO_MODE } from "@/lib/demo/config";
+import { DemoCount } from "@/components/demo/demo-pages";
 
 export default async function DashboardPage() {
   const staff = await getCurrentStaff();
@@ -26,7 +28,9 @@ export default async function DashboardPage() {
   let staffCount = 0;
   let filesCount = 0;
 
-  try {
+  if (DEMO_MODE) {
+    staffCount = 1;
+  } else try {
     const [patientsRes, visitsRes, staffRes, filesRes] = await Promise.all([
       query("SELECT COUNT(*) as count FROM public.patients"),
       query("SELECT COUNT(*) as count FROM public.visits"),
@@ -47,7 +51,7 @@ export default async function DashboardPage() {
     {
       id: "patients",
       name: "Total Patients",
-      value: patientsCount.toString(),
+      value: DEMO_MODE ? <DemoCount kind="patients" /> : patientsCount,
       icon: Users,
       change: "Active clinic directory",
       color: "bg-gradient-to-br from-[#0D9488] to-[#0f766e] text-white border-transparent shadow-md shadow-teal-900/10 hover:shadow-lg hover:shadow-teal-900/20", 
@@ -60,7 +64,7 @@ export default async function DashboardPage() {
     {
       id: "visits",
       name: "Total Visits",
-      value: visitsCount.toString(),
+      value: DEMO_MODE ? <DemoCount kind="visits" /> : visitsCount,
       icon: FileText,
       change: "Recorded encounters",
       color: "bg-gradient-to-br from-[#4F46E5] to-[#4338CA] text-white border-transparent shadow-md shadow-indigo-900/10 hover:shadow-lg hover:shadow-indigo-900/20",
@@ -73,7 +77,7 @@ export default async function DashboardPage() {
     {
       id: "doctors",
       name: "Active Staff",
-      value: staffCount.toString(),
+      value: staffCount,
       icon: Activity,
       change: "Doctors, receptionists, & admins",
       color: "bg-gradient-to-br from-[#D97706] to-[#B45309] text-white border-transparent shadow-md shadow-amber-900/10 hover:shadow-lg hover:shadow-amber-900/20",
@@ -86,7 +90,7 @@ export default async function DashboardPage() {
     {
       id: "pending",
       name: "Uploaded Files",
-      value: filesCount.toString(),
+      value: DEMO_MODE ? <DemoCount kind="files" /> : filesCount,
       icon: Database,
       change: "Reports & audiograms",
       color: "bg-gradient-to-br from-[#7C3AED] to-[#6D28D9] text-white border-transparent shadow-md shadow-purple-900/10 hover:shadow-lg hover:shadow-purple-900/20",

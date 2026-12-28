@@ -23,7 +23,7 @@ import {
   Trash2,
   Upload
 } from "lucide-react";
-import { getPatientFileUrl, deletePatientFile, deleteVisit } from "@/actions/patients";
+import { getPatientFileUrl, deletePatientFile, deleteVisit } from "@/lib/client-actions";
 import { DbStaff } from "@/lib/auth";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -590,7 +590,7 @@ export function PatientProfileClient({ patient, staff }: PatientProfileClientPro
                     {printingImages.map((image: any, index: number) => (
                       <img
                         key={image.id}
-                        src={`/api/files/${image.id}`}
+                        src={image.data_url ?? `/api/files/${image.id}`}
                         alt={`Observation image ${index + 1}`}
                         className="w-full max-h-[40mm] object-contain"
                       />

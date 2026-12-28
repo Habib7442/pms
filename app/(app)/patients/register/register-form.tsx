@@ -14,7 +14,7 @@ import {
   AlertTriangle,
   UserCheck
 } from "lucide-react";
-import { registerPatient } from "@/actions/patients";
+import { registerPatient } from "@/lib/client-actions";
 import { patientInsertSchema } from "@/lib/validators";
 import { DbStaff } from "@/lib/auth";
 

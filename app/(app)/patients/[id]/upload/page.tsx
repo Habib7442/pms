@@ -1,6 +1,8 @@
 import { requireStaff } from "@/lib/auth";
 import { getPatientDetail } from "@/actions/patients";
 import Link from "next/link";
+import { DEMO_MODE } from "@/lib/demo/config";
+import { DemoPatientPage } from "@/components/demo/demo-pages";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { PatientUploadForm } from "./upload-form";
 
@@ -21,6 +23,8 @@ export default async function UploadPatientFilePage({ params, searchParams }: Pa
   // Resolve path parameters
   const { id } = await params;
   const { visitId } = await searchParams;
+
+  if (DEMO_MODE) return <DemoPatientPage view="upload" id={id} staff={staff} visitId={visitId} />;
 
   // 2. Fetch patient details
   const result = await getPatientDetail(id);

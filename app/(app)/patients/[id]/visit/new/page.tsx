@@ -1,6 +1,8 @@
 import { requireRole } from "@/lib/auth";
 import { getPatientDetail } from "@/actions/patients";
 import Link from "next/link";
+import { DEMO_MODE } from "@/lib/demo/config";
+import { DemoPatientPage } from "@/components/demo/demo-pages";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { NewVisitForm } from "./visit-form";
 
@@ -19,6 +21,8 @@ export default async function NewVisitPage({ params }: PageProps) {
   
   // Resolve path parameters
   const { id } = await params;
+
+  if (DEMO_MODE) return <DemoPatientPage view="new-visit" id={id} staff={staff} />;
 
   // 2. Fetch patient profile details
   const result = await getPatientDetail(id);

@@ -18,6 +18,8 @@
 - [x] Audit entries for patient, visit, file, staff and profile changes, and file views
 - [x] Profile settings and help pages
 
+- [x] Demo mode for Vercel: no database, data in the browser (see `architecture.md`)
+
 ## Next Steps
 
 ### Security and data
@@ -36,7 +38,7 @@
 ### Setup and cleanup
 - [ ] Move the password columns, triggers and `next_registration_no()` from `scripts/create-admin.ts` into the schema files
 - [ ] Align `project_docs/setup.md` with the repo: it refers to `db/01_schema.sql`, `db/02_functions.sql` and `npm run create-admin`, which do not exist
-- [ ] Fix clean installs: `npm install` fails because `next-auth` 5.0.0-beta.25 does not list Next 16 as supported; it needs `--legacy-peer-deps` or a newer version
+- [ ] Move to a `next-auth` version that lists Next 16 as supported, then delete `.npmrc` (it sets `legacy-peer-deps` so that installs work)
 - [ ] Update `README.md` and `.env.example`, which still describe Clerk and Supabase
 - [ ] Convert the loading screen and settings form to the light theme
 - [ ] Remove Clerk leftovers (`clerk_user_id`, `staffSyncSchema`)

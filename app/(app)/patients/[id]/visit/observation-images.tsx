@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
-import { deletePatientFile, uploadPatientFile } from "@/actions/patients";
+import { deletePatientFile, uploadPatientFile } from "@/lib/client-actions";
 
 // Four images is the most that fits beside the findings on a single A4 prescription
 const MAX_IMAGES = 4;
@@ -18,7 +18,7 @@ interface PendingImage {
 
 export interface SavedImage {
   id: string;
-  file_name: string;
+  src: string;
   canDelete: boolean;
 }
 
@@ -112,7 +112,7 @@ export function ObservationImages({
   const images = [
     ...existing.map((image) => ({
       id: image.id,
-      src: `/api/files/${image.id}`,
+      src: image.src,
       onRemove: image.canDelete ? () => removeExisting(image.id) : null,
     })),
     ...pending.map((image) => ({

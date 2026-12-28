@@ -15,7 +15,7 @@ import {
   AlertTriangle,
   FolderOpen
 } from "lucide-react";
-import { uploadPatientFile } from "@/actions/patients";
+import { uploadPatientFile } from "@/lib/client-actions";
 import { DbStaff } from "@/lib/auth";
 import { toast } from "sonner";
 

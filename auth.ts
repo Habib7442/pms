@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import { authConfig } from "./auth.config";
 import { query } from "./lib/db";
 import { verifyPassword } from "./lib/password";
+import { DEMO_MODE, DEMO_STAFF_ID } from "./lib/demo/config";
 
 class InvalidCredentialsError extends CredentialsSignin {
   code = "invalid_credentials";
@@ -34,6 +35,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const email = String(credentials.email).toLowerCase().trim();
         const password = String(credentials.password);
+
+        if (DEMO_MODE) {
+          const demoEmail = process.env.DEMO_EMAIL?.toLowerCase().trim();
+          const demoPassword = process.env.DEMO_PASSWORD;
+          if (!demoEmail || !demoPassword || email !== demoEmail || password !== demoPassword) {
+            throw new InvalidCredentialsError();
+          }
+          return { id: DEMO_STAFF_ID, name: "Demo Doctor", email, role: "admin" as const, mustChangePassword: false };
+        }
 
         try {
           // Fetch staff member from local PostgreSQL

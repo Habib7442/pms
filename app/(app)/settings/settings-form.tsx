@@ -14,7 +14,7 @@ import {
   Info,
   UserCheck
 } from "lucide-react";
-import { updateStaffProfile } from "@/actions/staff";
+import { updateStaffProfile } from "@/lib/client-actions";
 import { DbStaff } from "@/lib/auth";
 import { toast } from "sonner";
 

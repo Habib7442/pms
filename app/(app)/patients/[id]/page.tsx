@@ -1,6 +1,8 @@
 import { requireStaff } from "@/lib/auth";
 import { getPatientDetail } from "@/actions/patients";
 import Link from "next/link";
+import { DEMO_MODE } from "@/lib/demo/config";
+import { DemoPatientPage } from "@/components/demo/demo-pages";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { PatientProfileClient } from "./patient-profile-client";
 
@@ -19,6 +21,8 @@ export default async function PatientDetailPage({ params }: PageProps) {
   
   // Resolve route dynamic params
   const { id } = await params;
+
+  if (DEMO_MODE) return <DemoPatientPage view="profile" id={id} staff={staff} />;
 
   // 2. Fetch full structured clinical and demographic record
   const result = await getPatientDetail(id);

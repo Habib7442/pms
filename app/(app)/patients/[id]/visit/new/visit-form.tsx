@@ -17,7 +17,7 @@ import {
   Info,
   Calendar
 } from "lucide-react";
-import { recordVisit, updateVisit } from "@/actions/patients";
+import { recordVisit, updateVisit } from "@/lib/client-actions";
 import { visitInsertSchema } from "@/lib/validators";
 import { DbStaff } from "@/lib/auth";
 import { toast } from "sonner";

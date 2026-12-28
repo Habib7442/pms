@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { query } from "./db";
 import { cache } from "react";
+import { DEMO_MODE, DEMO_STAFF_ID } from "./demo/config";
 
 export interface DbStaff {
   id: string;
@@ -21,6 +22,20 @@ export interface DbStaff {
 export const getCurrentStaff = cache(async (): Promise<DbStaff | null> => {
   const session = await auth();
   if (!session?.user?.email) return null;
+
+  if (DEMO_MODE) {
+    const createdAt = new Date("2026-01-01");
+    return {
+      id: DEMO_STAFF_ID,
+      email: session.user.email,
+      full_name: "Demo Doctor",
+      role: "admin",
+      is_active: true,
+      must_change_password: false,
+      created_at: createdAt,
+      updated_at: createdAt,
+    };
+  }
 
   try {
     const res = await query(

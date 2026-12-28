@@ -16,7 +16,7 @@ import {
   Info,
   Calendar
 } from "lucide-react";
-import { updateVisit } from "@/actions/patients";
+import { updateVisit } from "@/lib/client-actions";
 import { visitInsertSchema } from "@/lib/validators";
 import { DbStaff } from "@/lib/auth";
 import { toast } from "sonner";
@@ -74,7 +74,7 @@ export function EditVisitForm({ patient, visit, staff }: EditVisitFormProps) {
     .filter((file: any) => file.visit_id === visit.id && file.category === "observation")
     .map((file: any) => ({
       id: file.id,
-      file_name: file.file_name,
+      src: file.data_url ?? `/api/files/${file.id}`,
       canDelete: staff.role === "admin" || file.uploaded_by === staff.id,
     }))
     .reverse();

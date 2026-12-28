@@ -1,6 +1,8 @@
 import { requireStaff } from "@/lib/auth";
 import { getPatientDetail } from "@/actions/patients";
 import Link from "next/link";
+import { DEMO_MODE } from "@/lib/demo/config";
+import { DemoPatientPage } from "@/components/demo/demo-pages";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { PatientEditForm } from "./edit-form";
 
@@ -19,6 +21,8 @@ export default async function EditPatientPage({ params }: PageProps) {
   
   // Resolve dynamic route params
   const { id } = await params;
+
+  if (DEMO_MODE) return <DemoPatientPage view="edit" id={id} staff={staff} />;
 
   // 2. Fetch current patient details
   const result = await getPatientDetail(id);
