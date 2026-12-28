@@ -13,7 +13,7 @@ We build the ENT Patient Management System incrementally following **strict spec
 ## When to Split Work
 
 If a feature unit attempts to touch multiple layers simultaneously, split it into sequential tasks:
-1.  **Phase 1 (Database/SQL)**: Run database migrations, configure security helper functions, write indexes, and deploy RLS policies in Supabase.
+1.  **Phase 1 (Database/SQL)**: Update the SQL schema and indexes, and apply them to the local PostgreSQL database.
 2.  **Phase 2 (Server Actions/APIs)**: Declare Zod schemas, write server functions, add RBAC authentication logic, test edge permissions, and execute audit logging.
 3.  **Phase 3 (UI Shell & Wiring)**: Implement responsive mock pages using static components, connect form inputs to the Server Actions, style details, and test layouts.
 
@@ -40,6 +40,6 @@ The following files must be updated immediately upon making corresponding code c
 Every completed spec or unit must satisfy this checklist:
 1.  **Strict Type Checking**: Verify that `npm run build` or `npx tsc --noEmit` passes without a single TypeScript error.
 2.  **No Warnings or Console Errors**: Review browser devtools (console logs) and terminal server logs for warning flags or unhandled errors.
-3.  **Permission Validation**: Test database access boundaries. Verify that a mocked Receptionist session token is successfully blocked from querying clinical encounter tables.
+3.  **Permission Validation**: Test database access boundaries. Verify that a receptionist cannot run clinical actions and that no clinical data is returned to them.
 4.  **Responsive Layout**: Check display scaling. Confirm the UI renders cleanly on tablet viewports and that form pages are keyboard navigable.
 5.  **Documentation Update**: Ensure the completed feature is checked off inside `progress-tracker.md` and that session notes provide a clear path to continue.

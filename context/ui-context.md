@@ -2,50 +2,58 @@
 
 ## Theme
 
-The Patient Management System uses a **sleek, premium clinical dark-mode visual design** inspired by modern productivity workspaces and the `#04060a` login page. It prioritizes dark, eye-friendly backdrops, Midnight card layers, thin midnight borders, and glowing clinical violet/purple primary accents for a highly responsive, clean, and tidy user experience.
-
-*   **Primary Mood**: Clinical precision, modern dark elegance, neat structure.
-*   **Colors**: Custom refined dark color palette featuring deep midnight blacks, grays, and glowing clinical violet/purple accents.
-*   **Aesthetics**: Donezo-inspired high-density KPI metrics, layered cards with soft dark borders, micro-interactions, and high typography legibility.
+A **light, calm clinical theme**: warm cream canvas, white cards, teal accent. Light mode only. `DESIGN.md` has the full design system; where it differs (it specifies a cool slate canvas), `app/globals.css` is what the app uses.
 
 ## Colors
 
-All UI elements must utilize these CSS custom properties. Avoid hardcoded hex values in component code.
+Defined as CSS variables in `app/globals.css`. Use these in new code.
 
-| Role | CSS Variable | Value | Description |
-| :--- | :--- | :--- | :--- |
-| **Page Background** | `--background` | `#04060a` | Deep midnight black/gray page backdrop. |
-| **Foreground Text** | `--foreground` | `#f4f4f5` | Crisp white/zinc-100 highly readable text. |
-| **Primary Accent** | `--primary` | `#8b5cf6` | Vibrant glowing clinical violet purple for actions and highlights. |
-| **Card Surface** | `--card` | `#070b12` | Deep midnight-blue elevated panels. |
-| **Card Border** | `--border` | `#151f33` | Thin midnight-blue clean divider borders. |
-| **Muted Labels** | `--muted-foreground` | `#a1a1aa` | Zinc-400 secondary labels. |
-| **Destructive** | `--destructive` | `#f87171` | Warning highlights, deactivation buttons. |
+| Role | CSS Variable | Value |
+| :--- | :--- | :--- |
+| **Page background** | `--background` | `#FAF7EC` |
+| **Body text** | `--foreground` | `#334155` |
+| **Card surface** | `--card` | `#FFFFFF` |
+| **Primary accent** | `--primary` | `#0D9488` |
+| **Muted surface** | `--muted` / `--secondary` | `#F4EFE0` |
+| **Muted text** | `--muted-foreground` | `#7C725D` |
+| **Soft accent** | `--accent` | `#F0FDFA` |
+| **Border** | `--border` | `#E8E2D5` |
+| **Input border** | `--input` | `#CBD5E1` |
+| **Destructive** | `--destructive` | `#DC2626` |
+| **Sidebar** | `--sidebar` / `--sidebar-border` | `#F2EBD9` / `#E5DEC9` |
+
+**Existing hardcoded colors**: Most pages use hex classes such as `text-[#0F172A]` (headings), `text-[#64748B]` (labels), `border-[#E2E8F0]` and `bg-[#0D9488]`. `globals.css` overrides `bg-[#F8FAFC]` and every `<header>` to the cream background, so those two will not look like their class names suggest.
+
+**Not yet converted**: `app/(app)/loading.tsx` and `app/(app)/settings/settings-form.tsx` still use the old dark violet theme.
 
 ## Typography
 
-Readable, clinical typography.
-
-| Role | Font Family | Variable | Description |
-| :--- | :--- | :--- | :--- |
-| **Clinical Layout / UI** | `Geist Sans`, `Inter`, sans-serif | `--font-sans` | Used for all patient files, demographics, and inputs. |
-| **Identifiers / Numbers** | `Geist Mono`, monospace | `--font-mono` | Used for `registration_no` and timestamps. |
+| Role | Font | Variable |
+| :--- | :--- | :--- |
+| **UI text** | Inter | `--font-sans` |
+| **IDs, numbers, small labels** | Geist Mono | `--font-geist-mono` (`font-mono`) |
 
 ## Border Radius
 
-Consistent rounded scale to maintain professional panel structures.
-
-| Context | Tailwind Class | Pixel Equivalent |
-| :--- | :--- | :--- |
-| **Interactive Inline Elements** | `rounded-md` / `rounded-lg` | `6px` / `8px` (Inputs, select components) |
-| **Encounter Cards / Panels** | `rounded-xl` / `rounded-2xl` | `12px` / `16px` (Timeline, stats widgets) |
+The base `--radius` is `0.5rem`. Inputs and buttons use `rounded-lg` or `rounded-xl`; cards and panels use `rounded-2xl`; badges use `rounded-full`.
 
 ## Layout Patterns
 
-1.  **Sidebar-based Hub Structure**:
-    *   Left vertical navigation sidebar (`components/sidebar.tsx` w-64) in deep midnight (`#070b12`) with midnight-blue borders (`#151f33`).
-    *   Right main viewport (`overflow-y-auto h-screen bg-[#04060a]`) containing scrollable page panels.
-2.  **Top Header Navbar**:
-    *   Static top bar in deep midnight (`#070b12`), containing page category title, user metadata tags, and the Clerk `<UserButton />`.
-3.  **Metrics Stats Grid**:
-    *   Top grid displaying custom KPI boxes. The primary stat (e.g. Total Patients) is filled with a solid violet/purple gradient, while secondary stats are housed in midnight cards with glowing violet indicators and metrics.
+1.  **Sidebar**: `components/sidebar.tsx`, `w-64`, sticky, with active-route highlighting. Staff Directory shows for admins only.
+2.  **Page header**: Each page renders its own sticky `h-20` header with title, badge, and the user's name and role.
+3.  **Content**: `p-8`, `max-w-7xl` for lists and profiles, `max-w-4xl` for forms.
+4.  **Dashboard cards**: Four gradient stat cards (teal, indigo, amber, purple).
+
+## Safety Patterns
+
+*   Allergies always appear as a red banner with an icon on patient, visit and upload screens, and on printed prescriptions.
+*   Deleting files and visits needs confirmation through `AlertDialog`.
+*   Report results with Sonner toasts and validation errors with inline messages.
+
+## Bengali Typing
+
+Visit forms have a Bengali toggle (Ctrl+M). Words are converted on Space, Enter or Tab by `handleAvroKeyDown` in `lib/avro.ts`.
+
+## Print
+
+Prescriptions print on A4 through the `.print-sheet` rules in `globals.css`; everything else is hidden. The letterhead markup is in `patient-profile-client.tsx`, with logos in `public/`.

@@ -16,14 +16,15 @@
 
 *   **React Server Components (RSC) by default**: Pages and components should fetch data on the server. Keeps secrets and heavy database clients away from client-side bundles.
 *   **Client Boundary Gating**: Use `"use client"` only for components containing browser interactivity (e.g. form fields, custom dropdowns, expandable timelines). Keep client boundaries as leaf nodes.
-*   **Server Actions for Mutations**: All database changes (inserts, updates, deletes) must reside in Server Actions under `src/actions/`.
+*   **Server Actions for Mutations**: All database changes (inserts, updates, deletes) must reside in Server Actions under `actions/`.
 *   **Next.js 16 Warnings**:
-    *   Avoid custom middlewares for DB queries. Middleware should be lightweight (Clerk session check only).
+    *   Read the relevant guide in `node_modules/next/dist/docs/` before using an unfamiliar API (see `AGENTS.md`).
+    *   The app has no middleware, so each page, action and route checks access itself. Never query the database from middleware.
     *   When wrapping async operations in Suspense, ensure clean fallback skeletal views to avoid UI shifts.
 
 ## Styling Rules
 
-*   **Tailwind Utility Patterns**: Style layout boundaries using custom classes matching `--bg-base`, `--bg-surface`, and `--text-primary`.
+*   **Tailwind Utility Patterns**: Style layout boundaries using the theme classes from `ui-context.md` (`bg-background`, `bg-card`, `text-foreground`, `border-border`).
 *   **No Inline Style Objects**: CSS properties must strictly inherit colors from the variables defined in `ui-context.md`.
 *   **Print Stylesheets**: Implement printing-only utilities utilizing tailwind `print:` class prefixes to format clean prescriptions.
 
@@ -36,26 +37,29 @@
       throw new Error("Invalid patient details");
     }
     ```
-*   **Role Enforcement**: Every action must verify the active Clerk session and staff role. Utilize `requireRole(['admin', 'doctor'])` inside clinical updates.
-*   **Error Boundaries**: Catch all Supabase and storage errors. Return consistent state schemas containing `{ success: boolean; data?: any; error?: string }` so the client forms can render precise errors.
-*   **Audit Hook**: Every successful database mutation must trigger `writeAudit({ action, entityType, entityId })` in the same execution thread.
+*   **Role Enforcement**: Every action must verify the active staff session and role. Utilize `requireRole(['admin', 'doctor'])` inside clinical updates.
+*   **Role-filtered Results**: Never return fields the caller's role may not see. Client component props reach the browser even when the UI hides them.
+*   **Error Boundaries**: Catch all database and file errors. Return consistent state schemas containing `{ success: boolean; data?: any; error?: string }` so the client forms can render precise errors.
+*   **Audit Hook**: Every successful database mutation must call `writeAuditLog(staffId, action, entityType, entityId, metadata)` after it commits.
 
 ## Data & Storage Standards
 
 *   **Cascades**: Ensure appropriate constraints in SQL schema. Deleting a patient record must cascade and cleanly remove all corresponding visits, prescriptions, and document records in the database.
-*   **File Syncing**: Storing files in Supabase Storage must precede the insertion of records in the `patient_files` table. If the database record fails, delete the uploaded storage object to prevent orphans.
+*   **File Syncing**: Write the file to disk before inserting the `patient_files` row. If the insert fails, delete the file to prevent orphans.
+*   **SQL**: Use parameterised queries through `lib/db.ts`. Use a transaction when one action writes to several tables.
+*   **Dates**: Treat `DATE` columns as `YYYY-MM-DD` strings; do not convert them with `toISOString()`.
+*   **Zero Values**: Use `??` rather than `||` for numbers, so that `0` is kept.
 *   **Database Counters**: Never query `COUNT(*)` to generate sequential IDs. Sequential id generation (`ENT-YYYY-NNNN`) must be processed safely inside a PostgreSQL security definer transaction utilizing `reg_counters` rows and Row Locking (`on conflict do update set last = last + 1`).
 
 ## Folder Organization
 
-We adhere strictly to the following layout:
-*   `src/app/` — Global routes, layouts, pages.
-*   `src/app/(app)/` — Gated application screens.
-*   `src/actions/` — Server Actions (demographics, clinical notes, prescriptions, storage, audit logs).
-*   `src/components/` — Shared structural page components (Timelines, Demographics panel, Search hub).
-*   `src/components/ui/` — Precompiled, non-modified atomic elements (buttons, inputs, select cards).
-*   `src/lib/` — Shared utility libraries:
-    *   `supabase/`: DB Clients (Rsc serverside & Client browser).
-    *   `validators.ts`: Declared Zod schemas.
-    *   `auth.ts`: RBAC rules and synchronization helper tools.
-*   `supabase/` — Canonical schema files (`01_schema.sql` through `05_seed.sql`).
+There is no `src/` folder. We adhere to the following layout:
+*   `app/` — Routes, layouts, pages. Form components sit beside the page that uses them.
+*   `app/(app)/` — Gated application screens.
+*   `app/api/` — NextAuth handlers and file streaming.
+*   `actions/` — Server Actions (patients, visits, files, staff).
+*   `components/` — Shared components; `components/ui/` holds unmodified shadcn elements.
+*   `lib/` — Shared server and client utilities (database, auth, audit, files, validators).
+*   `db/` — Schema SQL.
+*   `scripts/` — One-off setup scripts.
+*   `types/` — Type declarations.
