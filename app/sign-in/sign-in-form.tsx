@@ -39,8 +39,17 @@ function SignInFormContent() {
       console.log("signIn response received:", res);
 
       if (res?.error) {
-        console.error("signIn returned error:", res.error);
-        setError(res.error === "CredentialsSignin" ? "Invalid email or password" : res.error);
+        console.error("signIn returned error:", res.error, res.code);
+        // NextAuth reports every credentials failure as "CredentialsSignin"; the specific reason is in res.code
+        if (res.code === "account_deactivated") {
+          setError("This staff account has been deactivated.");
+        } else if (res.code === "account_locked") {
+          setError("Account has been temporarily locked due to multiple failed login attempts. Try again later.");
+        } else if (res.error === "CredentialsSignin") {
+          setError("Invalid email or password.");
+        } else {
+          setError(res.error);
+        }
       } else {
         console.log("signIn successful, redirecting to callbackUrl:", callbackUrl);
         router.push(callbackUrl);

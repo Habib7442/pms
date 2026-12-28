@@ -1,4 +1,8 @@
-import { Pool } from "pg";
+import { Pool, types } from "pg";
+
+// Keep DATE columns as plain "YYYY-MM-DD" strings. By default pg turns them into
+// local-midnight Date objects, which become the previous day when converted to UTC (e.g. in IST).
+types.setTypeParser(types.builtins.DATE, (value) => value);
 
 const globalForDb = globalThis as unknown as {
   pool: Pool | undefined;

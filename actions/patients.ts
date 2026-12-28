@@ -51,7 +51,7 @@ export async function getRecentPatients(): Promise<{ success: boolean; data?: Pa
       full_name: patient.full_name,
       phone: patient.phone,
       sex: patient.sex,
-      date_of_birth: patient.date_of_birth ? new Date(patient.date_of_birth).toISOString().split('T')[0] : null,
+      date_of_birth: patient.date_of_birth,
       age_years: patient.age_years,
       address: patient.address,
       guardian_name: patient.guardian_name,
@@ -104,7 +104,7 @@ export async function searchPatients(queryStr: string): Promise<{ success: boole
       full_name: patient.full_name,
       phone: patient.phone,
       sex: patient.sex,
-      date_of_birth: patient.date_of_birth ? new Date(patient.date_of_birth).toISOString().split('T')[0] : null,
+      date_of_birth: patient.date_of_birth,
       age_years: patient.age_years,
       address: patient.address,
       guardian_name: patient.guardian_name,
@@ -169,7 +169,7 @@ export async function registerPatient(
       validated.data.phone || null,
       validated.data.sex || null,
       validated.data.dateOfBirth || null,
-      validated.data.ageYears || null,
+      validated.data.ageYears ?? null,
       validated.data.address || null,
       validated.data.guardianName || null,
       validated.data.emergencyContact || null,
@@ -215,13 +215,15 @@ export async function registerPatient(
 /**
  * Retrieves the full structured details of a patient by ID (demographics, creator, visits, prescriptions, files).
  * Securely enforces active staff authentication.
+ * Receptionists only receive visit IDs and dates (to link uploads), never clinical content.
  */
 export async function getPatientDetail(
   id: string
 ): Promise<{ success: boolean; data?: any; error?: string }> {
   try {
     // 1. Enforce active staff authentication
-    await requireStaff();
+    const staff = await requireStaff();
+    const canViewClinical = staff.role === "admin" || staff.role === "doctor";
 
     // Validate if ID is a valid UUID
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -244,23 +246,32 @@ export async function getPatientDetail(
     const patient = patientRes.rows[0];
 
     // 3. Fetch visits and their doctors
-    const visitsRes = await query(`
-      SELECT v.*, s.full_name as doctor_name 
-      FROM public.visits v
-      LEFT JOIN public.staff s ON v.doctor_id = s.id
-      WHERE v.patient_id = $1
-      ORDER BY v.visit_date DESC
-    `, [id]);
+    const visitsRes = canViewClinical
+      ? await query(`
+          SELECT v.*, s.full_name as doctor_name 
+          FROM public.visits v
+          LEFT JOIN public.staff s ON v.doctor_id = s.id
+          WHERE v.patient_id = $1
+          ORDER BY v.visit_date DESC
+        `, [id])
+      : await query(`
+          SELECT v.id, v.visit_date
+          FROM public.visits v
+          WHERE v.patient_id = $1
+          ORDER BY v.visit_date DESC
+        `, [id]);
 
     // 4. Fetch prescriptions and items for this patient
-    const rxRes = await query(`
-      SELECT r.*,
-             (SELECT json_agg(i ORDER BY i.sort_order) 
-              FROM public.prescription_items i 
-              WHERE i.prescription_id = r.id) as prescription_items
-      FROM public.prescriptions r
-      WHERE r.patient_id = $1
-    `, [id]);
+    const rxRows = canViewClinical
+      ? (await query(`
+          SELECT r.*,
+                 (SELECT json_agg(i ORDER BY i.sort_order) 
+                  FROM public.prescription_items i 
+                  WHERE i.prescription_id = r.id) as prescription_items
+          FROM public.prescriptions r
+          WHERE r.patient_id = $1
+        `, [id])).rows
+      : [];
 
     // 5. Fetch patient files and their uploaders
     const filesRes = await query(`
@@ -273,7 +284,7 @@ export async function getPatientDetail(
 
     // 6. Map prescriptions to visits
     const rxMap = new Map();
-    rxRes.rows.forEach((rx: any) => {
+    rxRows.forEach((rx: any) => {
       if (!rxMap.has(rx.visit_id)) {
         rxMap.set(rx.visit_id, []);
       }
@@ -285,7 +296,10 @@ export async function getPatientDetail(
     });
 
     // 7. Format visits
-    const formattedVisits = visitsRes.rows.map((v: any) => ({
+    const formattedVisits = visitsRes.rows.map((v: any) => !canViewClinical ? {
+      id: v.id,
+      visit_date: new Date(v.visit_date).toISOString()
+    } : {
       id: v.id,
       visit_date: new Date(v.visit_date).toISOString(),
       chief_complaint: v.chief_complaint,
@@ -296,12 +310,12 @@ export async function getPatientDetail(
       diagnosis: v.diagnosis,
       procedure_done: v.procedure_done,
       advice: v.advice,
-      follow_up_date: v.follow_up_date ? new Date(v.follow_up_date).toISOString().split('T')[0] : null,
+      follow_up_date: v.follow_up_date,
       doctor: {
         full_name: v.doctor_name || "Unknown Doctor"
       },
       prescriptions: rxMap.get(v.id) || []
-    }));
+    });
 
     // 8. Format files
     const formattedFiles = filesRes.rows.map((f: any) => ({
@@ -326,7 +340,7 @@ export async function getPatientDetail(
       full_name: patient.full_name,
       phone: patient.phone,
       sex: patient.sex,
-      date_of_birth: patient.date_of_birth ? new Date(patient.date_of_birth).toISOString().split('T')[0] : null,
+      date_of_birth: patient.date_of_birth,
       age_years: patient.age_years,
       address: patient.address,
       guardian_name: patient.guardian_name,
@@ -424,7 +438,7 @@ export async function updatePatient(
       validated.data.phone || null,
       validated.data.sex || null,
       validated.data.dateOfBirth || null,
-      validated.data.ageYears || null,
+      validated.data.ageYears ?? null,
       validated.data.address || null,
       validated.data.guardianName || null,
       validated.data.emergencyContact || null,
